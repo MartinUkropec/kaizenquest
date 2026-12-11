@@ -100,3 +100,35 @@ export type LevelData = {
 };
 
 export type Celebration = { title: string; description: string };
+
+export type TutorMessageData = {
+    id: number;
+    role: 'user' | 'assistant';
+    content: string;
+    html: string | null;
+};
+
+export type QuizQuestionData = {
+    id: number;
+    question: string;
+    options: string[];
+    answered_index: number | null;
+    correct_index: number | null;
+    explanation: string | null;
+};
+
+export type QuizData = {
+    id: number;
+    status: 'pending' | 'ready' | 'failed';
+    error: string | null;
+    created_at: string | null;
+    questions: QuizQuestionData[];
+};
+
+export type ModuleAiData = {
+    tutor: TutorMessageData[];
+    quiz: QuizData | null;
+    can_generate_quiz: boolean;
+    notes_changed: boolean;
+    min_notes_chars: number;
+};

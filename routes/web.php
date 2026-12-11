@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Ai\LlmUsageController;
+use App\Http\Controllers\Ai\QuizController;
+use App\Http\Controllers\Ai\ReviewController;
+use App\Http\Controllers\Ai\TutorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Learning\AchievementController;
 use App\Http\Controllers\Learning\ModuleController;
@@ -43,6 +47,17 @@ Route::middleware(['auth', 'verified', EnsureOnboarded::class])->group(function 
 
     Route::get('achievements', [AchievementController::class, 'index'])->name('achievements.index');
     Route::post('achievements/{badge}/claim', [AchievementController::class, 'claim'])->name('achievements.claim');
+    Route::post('retrospectives/{retrospective}/ai-review', [RetrospectiveController::class, 'review'])
+        ->middleware('throttle:5,60')->name('retrospectives.review');
+
+    // AI features
+    Route::post('modules/{module}/tutor', [TutorController::class, 'ask'])->middleware('throttle:30,1')->name('tutor.ask');
+    Route::delete('modules/{module}/tutor', [TutorController::class, 'clear'])->name('tutor.clear');
+    Route::post('modules/{module}/quizzes', [QuizController::class, 'store'])->middleware('throttle:10,60')->name('quizzes.store');
+    Route::put('quiz-questions/{question}', [QuizController::class, 'answer'])->name('quizzes.answer');
+    Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::put('reviews/{reviewItem}', [ReviewController::class, 'answer'])->name('reviews.answer');
+    Route::get('ai-usage', LlmUsageController::class)->name('ai-usage');
 });
 
 require __DIR__.'/settings.php';

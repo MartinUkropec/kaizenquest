@@ -10,6 +10,8 @@ import {
 } from '@lucide/vue';
 import { ref } from 'vue';
 import ModuleController from '@/actions/App/Http/Controllers/Learning/ModuleController';
+import QuizPanel from '@/components/ai/QuizPanel.vue';
+import TutorChat from '@/components/ai/TutorChat.vue';
 import TaskController from '@/actions/App/Http/Controllers/Learning/TaskController';
 import InputError from '@/components/InputError.vue';
 import ProgressBar from '@/components/learning/ProgressBar.vue';
@@ -21,9 +23,9 @@ import { formatDate, formatHours } from '@/lib/format';
 import { roadmap } from '@/routes';
 import { show as showModule } from '@/routes/modules';
 import { show as showTask } from '@/routes/tasks';
-import type { ModuleDetail } from '@/types';
+import type { ModuleAiData, ModuleDetail } from '@/types';
 
-const props = defineProps<{ module: ModuleDetail }>();
+const props = defineProps<{ module: ModuleDetail; ai: ModuleAiData }>();
 
 setLayoutProps({
     breadcrumbs: [
@@ -316,6 +318,11 @@ function destroyModule() {
                     <Trash2 class="size-4" /> Zmazať modul
                 </Button>
             </aside>
+        </div>
+
+        <div class="grid gap-6 xl:grid-cols-2">
+            <TutorChat :module-slug="module.slug" :messages="ai.tutor" />
+            <QuizPanel :module-slug="module.slug" :ai="ai" />
         </div>
     </div>
 </template>

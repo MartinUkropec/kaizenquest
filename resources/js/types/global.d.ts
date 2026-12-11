@@ -24,6 +24,7 @@ declare module '@inertiajs/core' {
             timer: RunningTimer | null;
             gamification: LevelData | null;
             retroDue: boolean;
+            reviewsDue: number;
             [key: string]: unknown;
         };
     }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Sparkles } from '@lucide/vue';
 import RetrospectiveController from '@/actions/App/Http/Controllers/Learning/RetrospectiveController';
 import InputError from '@/components/InputError.vue';
@@ -58,6 +58,14 @@ const fields = [
         placeholder: 'Konkrétne 1–3 veci, ktoré urobím…',
     },
 ] as const;
+
+function regenerate() {
+    if (props.current) {
+        router.visit(RetrospectiveController.review(props.current.id), {
+            preserveScroll: true,
+        });
+    }
+}
 
 const energyLabels = ['Vyčerpaný', 'Unavený', 'OK', 'Dobre', 'Výborne'];
 </script>

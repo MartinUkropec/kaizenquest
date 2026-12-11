@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Learning;
 use App\Events\RetrospectiveSubmitted;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\CurriculumPresenter;
+use App\Jobs\GenerateWeeklyReview;
 use App\Models\Retrospective;
 use App\Models\Task;
 use App\Support\ActivityLog;
@@ -64,7 +65,22 @@ class RetrospectiveController extends Controller
         $retrospective->fill($data)->save();
 
         RetrospectiveSubmitted::dispatch($retrospective, $isNew);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Retrospektíva uložená.']);
+
+        if ($isNew) {
+            GenerateWeeklyReview::dispatch($retrospective);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $isNew
+            ? 'Retrospektíva uložená. AI zhodnotenie sa pripravuje.'
+            : 'Retrospektíva uložená.']);
+
+        return back();
+    }
+
+    public function review(Retrospective $retrospective): RedirectResponse
+    {
+        GenerateWeeklyReview::dispatch($retrospective);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'AI zhodnotenie sa pripravuje, o chvíľu obnov stránku.']);
 
         return back();
     }

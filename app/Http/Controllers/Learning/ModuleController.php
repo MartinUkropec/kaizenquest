@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Learning;
 
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\AiPresenter;
 use App\Http\Presenters\CurriculumPresenter;
 use App\Models\Module;
 use App\Models\Phase;
@@ -15,12 +16,13 @@ use Inertia\Response;
 
 class ModuleController extends Controller
 {
-    public function show(Module $module, CurriculumPresenter $presenter): Response
+    public function show(Module $module, CurriculumPresenter $presenter, AiPresenter $ai): Response
     {
         $module->load(['phase', 'tasks' => fn ($q) => $q->withSum('timeEntries as logged_minutes', 'minutes')]);
 
         return Inertia::render('modules/Show', [
             'module' => $presenter->module($module),
+            'ai' => $ai->forModule($module),
         ]);
     }
 

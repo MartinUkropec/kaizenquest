@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use Anthropic\Client;
+use App\Domain\Llm\CostCalculator;
+use App\Domain\Llm\LlmClient;
+use App\Services\Llm\AnthropicLlmClient;
+use App\Services\Llm\LlmGateway;
 use App\Support\Celebrations;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -17,6 +22,21 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(Celebrations::class);
+
+        // null lets the SDK fall back to other configured credentials (e.g. `ant auth login`).
+        $this->app->bind(LlmClient::class, fn () => new AnthropicLlmClient(
+            fn () => new Client(apiKey: config('services.anthropic.key') ?: null),
+        ));
+
+        $this->app->singleton(CostCalculator::class, fn () => new CostCalculator(config('llm.pricing')));
+
+        $this->app->bind(LlmGateway::class, fn ($app) => new LlmGateway(
+            client: $app->make(LlmClient::class),
+            costs: $app->make(CostCalculator::class),
+            model: (string) config('llm.model'),
+            fallbackModel: (string) config('llm.fallback_model'),
+            monthlyBudget: (float) config('llm.monthly_budget_usd'),
+        ));
     }
 
     /**

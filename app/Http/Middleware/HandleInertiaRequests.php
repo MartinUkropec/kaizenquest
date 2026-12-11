@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Actions\Gamification\Gamification;
 use App\Actions\Tasks\Timer;
+use App\Models\ReviewItem;
 use App\Support\RetrospectiveSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -47,6 +48,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'timer' => fn () => $this->runningTimer($request),
             'gamification' => fn () => $request->user() ? app(Gamification::class)->level()->toArray() : null,
+            'reviewsDue' => fn () => $request->user() ? ReviewItem::query()->due(CarbonImmutable::today())->count() : 0,
             'retroDue' => fn () => $request->user() !== null && app(RetrospectiveSchedule::class)->isDue(CarbonImmutable::today()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
