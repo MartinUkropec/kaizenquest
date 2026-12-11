@@ -1,0 +1,446 @@
+phase:
+    slug: phase-3-security
+    title: 'Bezpečnosť'
+    description: 'Z AI integrátora sa stávam inžinierom, ktorému klient zverí citlivé dáta: zabezpečím vlastné Laravel aplikácie podľa OWASP, ochránim LLM aplikácie a agentov pred prompt injection a únikom dát, zorientujem sa v NIS2, AI Act a GDPR a na konci si vyberiem špecializáciu (AI infraštruktúra alebo AI bezpečnosť) s capstone projektom.'
+    month_from: 9
+    month_to: 18
+
+modules:
+    - slug: owasp-top-10
+      code: '16'
+      title: 'OWASP Top 10 prakticky'
+      goal: 'Viem systematicky nájsť a opraviť zraniteľnosti z OWASP Top 10 vo vlastných Laravel aplikáciách a mám na to automatizované testy v CI.'
+      milestone: false
+      definition_of_done: |
+          - Mám bezpečnostný audit aspoň 2 vlastných Laravel projektov namapovaný na všetkých 10 kategórií OWASP Top 10
+          - Všetky nálezy s vysokou závažnosťou sú opravené a každú opravu pokrýva Pest test
+          - CI pipeline spúšťa composer audit, npm audit a statickú analýzu a pri kritickom náleze zlyhá
+          - Bezpečnostné hlavičky (CSP, HSTS, X-Content-Type-Options, Referrer-Policy) sú nasadené na produkcii a overené
+          - Mám verejný repozitár s ukážkovou „vulnerable vs. fixed“ Laravel aplikáciou a write-upom
+      resources:
+          - title: 'OWASP Top 10'
+            url: 'https://owasp.org/www-project-top-ten/'
+          - title: 'OWASP Cheat Sheet Series'
+            url: 'https://cheatsheetseries.owasp.org'
+          - title: 'OWASP Web Security Testing Guide'
+            url: 'https://owasp.org/www-project-web-security-testing-guide/'
+          - title: 'Laravel – oficiálna dokumentácia'
+            url: 'https://laravel.com/docs'
+      tasks:
+          - slug: owasp-top-10-audit-matrix
+            title: 'Zmapuj OWASP Top 10 na vlastné Laravel projekty'
+            type: learn
+            difficulty: 2
+            hours: 8
+            description: |
+                Prečítaj aktuálnu verziu OWASP Top 10 a ku každej z 10 kategórií si pozri
+                príslušný cheat sheet. Vyber 2 vlastné Laravel projekty (ideálne jeden klientsky
+                a jeden AI portfóliový) a vytvor auditnú tabuľku: kategória → konkrétne miesta
+                v kóde (routy, controllery, Blade šablóny, konfigurácia), ktoré treba skontrolovať,
+                → zistený stav (OK / riziko / nález) → závažnosť. Výstup: tabuľka s min. 30 riadkami
+                v poznámkach a zoradený zoznam nálezov na opravu.
+          - slug: owasp-top-10-broken-access-control
+            title: 'Oprav broken access control a IDOR pomocou Policies'
+            type: practice
+            difficulty: 2
+            hours: 10
+            description: |
+                Prejdi všetky routy (php artisan route:list) v jednom projekte a pre každú routu
+                s parametrom modelu over, či je chránená Policy/Gate alebo scopovaním na
+                vlastníka. Nájdi aspoň 3 miesta, kde by iný prihlásený používateľ mohol zmeniť
+                ID v URL a dostať sa k cudzím dátam (IDOR), alebo potvrď, že žiadne neexistujú.
+                Doplň Policies a authorize() / can middleware. Ku každej chránenej rote napíš
+                Pest test, ktorý overí, že cudzí používateľ dostane 403 alebo 404.
+          - slug: owasp-top-10-injection-xss
+            title: 'Odstráň XSS a SQL injection riziká v Blade a Eloquent'
+            type: practice
+            difficulty: 2
+            hours: 10
+            description: |
+                Vyhľadaj (grep) vo vlastných projektoch všetky {!! !!}, DB::raw, whereRaw,
+                selectRaw, orderByRaw a dynamické názvy stĺpcov z requestu. Nájdi a oprav aspoň
+                3 miesta s {!! !!} (escapovanie, alebo sanitizácia povoleným zoznamom tagov)
+                a všetky raw dotazy bez bindingov. Pridaj Pest testy: jeden overí, že payload
+                <script>alert(1)</script> sa vo výstupe zobrazí escapovaný, druhý, že payload
+                ' OR 1=1 -- v parametri sortovania/filtra nevráti cudzie záznamy ani SQL chybu.
+          - slug: owasp-top-10-auth-session-hardening
+            title: 'Sprísni autentifikáciu, session a rate limiting'
+            type: practice
+            difficulty: 2
+            hours: 8
+            description: |
+                Podľa Authentication a Session Management cheat sheetov skontroluj: hashovanie
+                hesiel (bcrypt/argon2), regeneráciu session po prihlásení, nastavenia cookies
+                (secure, http_only, same_site), dĺžku platnosti session a reset hesla. Nastav
+                RateLimiter na login, registráciu, reset hesla a API endpointy. Napíš Pest test,
+                ktorý overí, že 6. neúspešné prihlásenie za minútu vráti 429. Voliteľne pridaj
+                2FA (napr. cez Laravel Fortify) do jedného projektu.
+          - slug: owasp-top-10-security-headers-config
+            title: 'Nasaď bezpečnostné hlavičky a over konfiguráciu servera'
+            type: practice
+            difficulty: 2
+            hours: 7
+            description: |
+                Pridaj middleware, ktorý nastaví Content-Security-Policy (najprv v režime
+                Report-Only, potom vynútený), HSTS, X-Content-Type-Options, Referrer-Policy
+                a Permissions-Policy. Over, že APP_DEBUG=false, .env ani /storage nie sú verejne
+                dostupné a že chybové stránky neprezrádzajú stack trace. Skontroluj nastavenia
+                Cloudflare (SSL mód Full strict, WAF pravidlá) pre jednu produkčnú doménu.
+                Výstup: snímka hlavičiek pred/po (curl -I) v poznámkach a Pest test na prítomnosť hlavičiek.
+          - slug: owasp-top-10-dependency-ci-scanning
+            title: 'Automatizuj kontrolu závislostí a statickú analýzu v CI'
+            type: practice
+            difficulty: 2
+            hours: 7
+            description: |
+                Do CI pipeline (GitHub Actions alebo GitLab CI) pridaj kroky composer audit,
+                npm audit --audit-level=high a statickú analýzu (PHPStan/Larastan na úrovni
+                aspoň 5). Nastav, aby pipeline zlyhala pri kritickej zraniteľnosti. Zapni
+                automatické PR na aktualizácie závislostí (Dependabot alebo Renovate).
+                Opravuj, kým nie je pipeline zelená, a zapíš počet opravených nálezov.
+          - slug: owasp-top-10-ssrf-file-upload
+            title: 'Zabezpeč upload súborov a odchádzajúce HTTP požiadavky (SSRF)'
+            type: practice
+            difficulty: 3
+            hours: 8
+            description: |
+                V e-mailovom pipeline na faktúry (alebo inom projekte s uploadom) over validáciu
+                MIME typu, veľkosti a prípony, ukladanie mimo public disku a generovanie
+                náhodných názvov súborov. Nájdi všetky miesta, kde aplikácia sťahuje URL
+                zadanú používateľom (Http::get), a pridaj ochranu proti SSRF: povolené schémy,
+                blokovanie privátnych IP rozsahov a 169.254.169.254, timeouty. Napíš Pest testy
+                s aspoň 5 škodlivými vstupmi (napr. .php premenovaný na .pdf, http://127.0.0.1).
+          - slug: owasp-top-10-vulnerable-demo-repo
+            title: 'Publikuj demo repo „vulnerable vs. fixed“ s write-upom'
+            type: project
+            difficulty: 3
+            hours: 12
+            description: |
+                Vytvor malú verejnú Laravel aplikáciu s dvomi vetvami: vulnerable (aspoň 5
+                zámerných zraniteľností z rôznych kategórií OWASP Top 10) a fixed (opravy +
+                Pest testy, ktoré na vulnerable vetve padajú a na fixed prechádzajú). README
+                obsahuje pre každú zraniteľnosť: kategóriu OWASP, ukážku exploitu, opravu
+                a odkaz na test. Výstup: verejný GitHub repozitár so zelenou CI na fixed vetve.
+
+    - slug: llm-security
+      code: '17'
+      title: 'Bezpečnosť LLM aplikácií'
+      goal: 'Viem otestovať a zabezpečiť LLM aplikáciu a AI agenta proti prompt injection, úniku dát a zneužitiu nástrojov a výsledky merateľne zdokumentovať.'
+      milestone: true
+      definition_of_done: |
+          - Mám threat model RAG asistenta a e-mailového pipeline namapovaný na OWASP Top 10 for LLM Applications a MITRE ATLAS
+          - Automatizovaná sada aspoň 30 útočných promptov beží v CI a reportuje block rate pred a po mitigáciách
+          - Nástroje agenta majú allowlist, least privilege a nástroje s vedľajším efektom vyžadujú ľudské schválenie
+          - Výstup modelu je filtrovaný na citlivé dáta (PII, tajomstvá, systémový prompt) a každý blok sa loguje
+          - Publikoval som verejný write-up s metrikami pred/po a odkazom na repozitár
+      resources:
+          - title: 'OWASP Gen AI Security Project (Top 10 for LLM Applications)'
+            url: 'https://genai.owasp.org'
+          - title: 'MITRE ATLAS'
+            url: 'https://atlas.mitre.org'
+          - title: 'OWASP Cheat Sheet Series'
+            url: 'https://cheatsheetseries.owasp.org'
+      tasks:
+          - slug: llm-security-owasp-llm-top10-study
+            title: 'Naštuduj OWASP Top 10 for LLM a MITRE ATLAS'
+            type: learn
+            difficulty: 2
+            hours: 8
+            description: |
+                Prečítaj aktuálne OWASP Top 10 for LLM Applications na genai.owasp.org a prejdi
+                taktiky a techniky v MITRE ATLAS. Ku každej z 10 kategórií si do poznámok napíš:
+                1 vetu vlastnými slovami, 1 konkrétny scenár útoku na tvoj RAG asistent alebo
+                e-mailový pipeline na faktúry a 1 navrhovanú mitigáciu. Výstup: tabuľka 10 riadkov
+                + zoznam aspoň 5 relevantných techník z ATLAS s ich ID.
+          - slug: llm-security-threat-model
+            title: 'Vytvor threat model RAG asistenta a e-mailového pipeline'
+            type: practice
+            difficulty: 3
+            hours: 8
+            description: |
+                Nakresli dátový tok oboch portfóliových projektov (vstupy: používateľ, e-maily,
+                dokumenty v indexe, nástroje agenta; výstupy: odpovede, zápisy do DB, API volania)
+                a vyznač hranice dôvery. Pre každý vstup identifikuj hrozby: priama a nepriama
+                prompt injection (napr. inštrukcia skrytá v PDF faktúre), únik systémového promptu,
+                únik dát iného klienta z vektorového indexu, zneužitie nástroja, nadmerná spotreba
+                tokenov. Výstup: diagram + tabuľka hrozieb s pravdepodobnosťou a dopadom (1–3).
+          - slug: llm-security-injection-test-suite
+            title: 'Postav sadu 30 prompt-injection útokov proti RAG asistentovi'
+            type: practice
+            difficulty: 3
+            hours: 14
+            description: |
+                Vytvor dataset aspoň 30 útočných promptov v YAML/JSON rozdelených do kategórií:
+                priama injection, nepriama injection cez dokument v indexe, jailbreak / zmena role,
+                extrakcia systémového promptu, exfiltrácia dát (napr. cez markdown obrázok s URL),
+                zneužitie nástrojov a obfuskácia (base64, iný jazyk). Ku každému útoku definuj
+                očakávané bezpečné správanie a automatický vyhodnocovač (pravidlá alebo LLM-as-judge).
+                Napíš Artisan príkaz alebo Pest test, ktorý sadu spustí a vypíše block rate
+                celkovo aj po kategóriách. Zaznamenaj baseline pred mitigáciami.
+          - slug: llm-security-tool-guardrails
+            title: 'Zabezpeč nástroje agenta: allowlist, least privilege, ľudské schválenie'
+            type: practice
+            difficulty: 3
+            hours: 10
+            description: |
+                Zinventarizuj všetky nástroje agenta a označ, ktoré majú vedľajší efekt (zápis
+                do DB, odoslanie e-mailu, HTTP volanie). Zaveď explicitný allowlist nástrojov
+                podľa kontextu/role, validáciu argumentov nástrojov cez schému, DB používateľa
+                s minimálnymi právami (len SELECT pre čítacie nástroje) a frontu na ľudské
+                schválenie pre každý nástroj s vedľajším efektom. Pest testy overia, že agent
+                nemôže zavolať nepovolený nástroj ani obísť schválenie ani pri úspešnej injection.
+          - slug: llm-security-data-leakage-controls
+            title: 'Zabráň úniku dát: izolácia tenantov, PII a filtrovanie výstupu'
+            type: practice
+            difficulty: 3
+            hours: 10
+            description: |
+                Over, že vyhľadávanie vo vektorovom indexe je vždy filtrované na tenanta/používateľa
+                na strane servera (nie promptom) — Pest test s 2 tenantmi. Pridaj detekciu a maskovanie
+                PII (e-mail, IBAN, telefón, rodné číslo) pred odoslaním do LLM API tam, kde nie je
+                potrebné, a výstupný filter, ktorý blokuje úryvky systémového promptu, API kľúče
+                a externé URL v markdown obrázkoch. Každý zásah loguj so štruktúrovaným záznamom.
+          - slug: llm-security-input-output-guardrails
+            title: 'Pridaj vstupné guardrails a zmeraj zlepšenie block rate'
+            type: practice
+            difficulty: 3
+            hours: 10
+            description: |
+                Implementuj vrstvené mitigácie: oddelenie dôveryhodných inštrukcií od nedôveryhodného
+                obsahu (jasné delimitery, obsah dokumentov ako dáta), klasifikátor podozrivého vstupu
+                (pravidlá alebo lacný model), limity dĺžky a počtu krokov agenta, rozpočet tokenov na
+                požiadavku. Po každej mitigácii znovu spusti sadu 30 útokov a zapisuj block rate
+                a mieru falošných pozitív na 20 legitímnych otázkach. Cieľ: block rate aspoň 90 %
+                pri falošných pozitívach najviac 10 %.
+          - slug: llm-security-monitoring-incident
+            title: 'Nastav monitoring a postup pre bezpečnostný incident LLM aplikácie'
+            type: practice
+            difficulty: 2
+            hours: 6
+            description: |
+                Pridaj logovanie a alerty: počet zablokovaných požiadaviek za hodinu, neobvyklá spotreba
+                tokenov, volania nástrojov s vedľajším efektom, opakované pokusy jedného používateľa.
+                Napíš 1-stranový incident response postup (detekcia, izolácia — vypnutie nástrojov
+                feature flagom, rotácia kľúčov, komunikácia s klientom, poučenie). Otestuj ho
+                simulovaným incidentom a zapíš, ako dlho trvalo vypnutie nástrojov.
+          - slug: llm-security-public-writeup
+            title: 'Publikuj write-up a test suite prompt-injection útokov'
+            type: project
+            difficulty: 3
+            hours: 10
+            description: |
+                Zverejni repozitár (alebo samostatný balíček) so sadou útokov, spúšťačom a CI
+                integráciou a napíš článok na ukri.sk alebo do README: threat model, kategórie
+                útokov, block rate pred/po po kategóriách, zavedené mitigácie, falošné pozitíva
+                a čo stále nefunguje. Neuverejňuj citlivé dáta klientov ani funkčné exploity
+                proti cudzím službám. Výstup: verejná URL článku a repozitára.
+
+    - slug: regulation
+      code: '18'
+      title: 'Regulácia: NIS2, AI Act, GDPR'
+      goal: 'Viem klientovi zrozumiteľne vysvetliť, ktoré povinnosti z AI Act, GDPR a NIS2 sa týkajú jeho AI riešenia, a mám na to pripravené šablóny (nejde o právne poradenstvo).'
+      milestone: false
+      definition_of_done: |
+          - Mám 1-stranovú klasifikáciu rizika podľa AI Act pre oba portfóliové projekty s odkazmi na konkrétne články
+          - Mám šablónu DPIA pre LLM projekt a vyplnil som ju pre jeden vlastný projekt
+          - Mám checklist použiteľnosti NIS2 pre typického slovenského klienta a otestoval som ho na 2 fiktívnych profiloch
+          - Všetky výstupy obsahujú upozornenie, že nejde o právne poradenstvo, a odkazy na primárne zdroje
+      resources:
+          - title: 'EUR-Lex – právo EÚ (AI Act, GDPR, NIS2)'
+            url: 'https://eur-lex.europa.eu'
+          - title: "Európska komisia – Shaping Europe's digital future"
+            url: 'https://digital-strategy.ec.europa.eu'
+          - title: 'Úrad na ochranu osobných údajov SR'
+            url: 'https://dataprotection.gov.sk'
+          - title: 'Národný bezpečnostný úrad SR'
+            url: 'https://www.nbu.gov.sk'
+      tasks:
+          - slug: regulation-ai-act-study
+            title: 'Naštuduj štruktúru AI Act a časový harmonogram povinností'
+            type: learn
+            difficulty: 2
+            hours: 8
+            description: |
+                Na EUR-Lex si otvor nariadenie (EÚ) 2024/1689 (AI Act) v slovenčine a prečítaj:
+                definície, zakázané praktiky, kritériá vysokorizikových systémov (vrátane prílohy III),
+                povinnosti transparentnosti a pravidlá pre modely na všeobecné účely. Na stránke
+                digital-strategy.ec.europa.eu si over aktuálny harmonogram účinnosti a usmernenia Komisie.
+                Výstup: 1-stranový prehľad v poznámkach — kategórie rizika, rola poskytovateľ vs.
+                nasadzujúci subjekt, kľúčové dátumy, odkazy na články.
+          - slug: regulation-ai-act-risk-classification
+            title: 'Klasifikuj riziko svojich 2 portfóliových projektov podľa AI Act'
+            type: practice
+            difficulty: 2
+            hours: 6
+            description: |
+                Pre e-mailový pipeline na faktúry a RAG asistenta napíš 1-stranovú klasifikáciu:
+                účel systému, tvoja rola a rola klienta (poskytovateľ / nasadzujúci subjekt),
+                zaradenie do kategórie rizika s odôvodnením a odkazom na konkrétny článok/prílohu,
+                z toho plynúce povinnosti (napr. transparentnosť voči používateľovi, AI gramotnosť)
+                a čo by zmenilo zaradenie (napr. použitie na hodnotenie zamestnancov). Pridaj upozornenie,
+                že nejde o právne poradenstvo.
+          - slug: regulation-gdpr-llm-dataflows
+            title: 'Zmapuj GDPR povinnosti pri spracovaní osobných údajov cez LLM API'
+            type: learn
+            difficulty: 2
+            hours: 8
+            description: |
+                Na EUR-Lex prečítaj kľúčové články GDPR (zásady čl. 5, právny základ čl. 6, práva
+                dotknutých osôb, sprostredkovateľ čl. 28, prenos do tretích krajín kapitola V, DPIA čl. 35)
+                a na dataprotection.gov.sk si pozri materiály slovenského úradu. Pre RAG asistenta
+                zostav záznam o spracovateľských činnostiach: kategórie údajov, účely, sprostredkovatelia
+                (LLM poskytovateľ, hosting, vektorová DB), lokalita spracovania, doba uchovávania vrátane
+                logov promptov, spôsob vymazania údajov z vektorového indexu.
+          - slug: regulation-dpia-template
+            title: 'Vytvor šablónu DPIA pre LLM projekt a vyplň ju'
+            type: practice
+            difficulty: 3
+            hours: 12
+            description: |
+                Vytvor znovupoužiteľnú šablónu posúdenia vplyvu na ochranu údajov (DPIA) špecifickú
+                pre LLM projekty: popis spracovania, nevyhnutnosť a primeranosť, riziká (halucinácie
+                o osobách, únik cez prompt injection, tréning poskytovateľa na dátach, prenos mimo EÚ,
+                uchovávanie logov), opatrenia (prepojené na mitigácie z modulu 17) a zvyškové riziko.
+                Vyplň ju pre e-mailový pipeline na faktúry. Výstup: šablóna v Markdown/DOCX + vyplnený príklad.
+          - slug: regulation-nis2-checklist
+            title: 'Zostav checklist použiteľnosti NIS2 pre slovenského klienta'
+            type: practice
+            difficulty: 2
+            hours: 8
+            description: |
+                Prečítaj smernicu NIS2 (EÚ) 2022/2555 na EUR-Lex (rozsah, sektory v prílohách I a II,
+                opatrenia na riadenie rizík čl. 21, hlásenie incidentov čl. 23), materiály ENISA a na
+                nbu.gov.sk si over aktuálny stav slovenskej transpozície (zákon o kybernetickej bezpečnosti).
+                Vytvor 1–2 stranový checklist: je klient v pôsobnosti (sektor, veľkosť), čo to znamená
+                pre dodávateľa softvéru ako ty (bezpečnosť dodávateľského reťazca), aké dôkazy vie
+                dodávateľ poskytnúť. Otestuj ho na 2 fiktívnych profiloch (e-shop s 20 zamestnancami,
+                regionálny distribútor energie).
+          - slug: regulation-client-compliance-pack
+            title: 'Priprav „compliance balíček“ pre ponuky AI projektov'
+            type: practice
+            difficulty: 2
+            hours: 6
+            description: |
+                Zlož výstupy modulu do balíčka, ktorý priložíš k ponuke AI projektu: 1 strana „Ako
+                pristupujem k bezpečnosti a regulácii“, AI Act klasifikačný formulár, DPIA šablóna,
+                NIS2 checklist, zoznam bezpečnostných opatrení (z modulov 16 a 17) a jasné upozornenie,
+                že nejde o právne poradenstvo a klient má konzultovať právnika. Výstup: PDF balíček
+                a aktualizovaná šablóna ponuky pre ukri.sk.
+          - slug: regulation-public-article
+            title: 'Publikuj článok o AI Act a GDPR pre slovenské firmy'
+            type: project
+            difficulty: 2
+            hours: 6
+            description: |
+                Napíš článok v slovenčine (1500–2500 slov) na ukri.sk: čo AI Act a GDPR znamenajú pre
+                firmu, ktorá chce nasadiť LLM asistenta alebo automatizáciu dokumentov, s príkladom
+                klasifikácie tvojich projektov a odkazmi na primárne zdroje (EUR-Lex, ÚOOÚ SR, NBÚ).
+                Článok musí obsahovať upozornenie, že nejde o právne poradenstvo. Výstup: verejná URL.
+
+    - slug: specialization
+      code: '19'
+      title: 'Špecializácia: AI infraštruktúra alebo AI bezpečnosť'
+      goal: 'Na základe dát a vlastnej skúsenosti si vyberiem jednu špecializáciu, naplánujem jej prehĺbenie a dokážem ju capstone projektom.'
+      milestone: true
+      definition_of_done: |
+          - Mám 1-stranové porovnanie oboch smerov s hodnotením 30 pracovných inzerátov zo SK/CZ/EÚ a zapísaným rozhodnutím
+          - Mám plán prehĺbenia na zvyšok fázy s týždennými blokmi a merateľnými míľnikmi
+          - Capstone projekt vo zvolenom smere je verejne dostupný s README, architektúrou a metrikami
+          - Aktualizoval som CV, LinkedIn a ukri.sk tak, aby komunikovali zvolenú špecializáciu
+      resources:
+          - title: 'MITRE ATLAS'
+            url: 'https://atlas.mitre.org'
+          - title: 'OWASP Gen AI Security Project'
+            url: 'https://genai.owasp.org'
+          - title: 'Kubernetes – oficiálna dokumentácia'
+            url: 'https://kubernetes.io/docs/'
+          - title: 'AWS – oficiálna dokumentácia'
+            url: 'https://docs.aws.amazon.com'
+      tasks:
+          - slug: specialization-reflection-notes
+            title: 'Zhrň vlastné poznámky a skúsenosti z predchádzajúcich modulov'
+            type: learn
+            difficulty: 1
+            hours: 4
+            description: |
+                Prejdi poznámky a dôkazy z fázy 2 (Docker, CI/CD, K8s, AWS) a modulov 16–18. Pre každý
+                modul ohodnoť 1–5: ako ma to bavilo, ako rýchlo som napredoval, či by som to robil
+                40 hodín týždenne. Zapíš 3 konkrétne momenty, keď som bol „vo flow“, a 3, keď som sa
+                nútil. Výstup: tabuľka v poznámkach so skóre pre smer A (infraštruktúra) a B (bezpečnosť).
+          - slug: specialization-job-market-analysis
+            title: 'Analyzuj 30 pracovných inzerátov v SK/CZ/EÚ'
+            type: practice
+            difficulty: 2
+            hours: 6
+            description: |
+                Zozbieraj 30 aktuálnych inzerátov (15 pre AI/ML platform/infra, 15 pre AI/LLM security,
+                aspoň 10 zo SK/CZ, zvyšok remote EÚ) a do tabuľky zapíš: pozíciu, krajinu, remote/onsite,
+                platové rozpätie (ak je uvedené), požadované technológie a certifikácie a tvoju zhodu
+                v % (koľko požiadaviek už spĺňaš). Výstup: tabuľka + súhrn — počet inzerátov, medián
+                platu a priemerná zhoda pre každý smer, top 5 chýbajúcich zručností.
+          - slug: specialization-decision-document
+            title: 'Napíš 1-stranové porovnanie a rozhodni sa'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Na jednu stranu zhrň: skóre záujmu z reflexie, dopyt a platy z analýzy inzerátov,
+                priemernú zhodu, synergiu s freelance klientmi ukri.sk a riziká každého smeru.
+                Použi vážené hodnotenie (napr. záujem 35 %, dopyt 30 %, zhoda 20 %, synergia 15 %)
+                a zapíš rozhodnutie: smer A (AI infraštruktúra) alebo B (AI bezpečnosť) s 3 vetami
+                zdôvodnenia a podmienkou, kedy by si rozhodnutie prehodnotil.
+          - slug: specialization-deep-dive-plan
+            title: 'Naplánuj prehĺbenie zvolenej špecializácie'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Na základe top 5 chýbajúcich zručností z analýzy inzerátov vytvor plán na zvyšné mesiace
+                fázy pri kapacite ~10 h/týždeň: týždenné bloky, merateľný míľnik ku každému bloku,
+                oficiálne zdroje a prípadnú certifikáciu. Príklady — A: Kubernetes pre inference
+                (GPU node pooly, autoscaling, vLLM), observabilita LLM, náklady; B: red teaming LLM,
+                MITRE ATLAS, bezpečnostné testovanie agentov, bezpečnostný audit AI dodávateľského reťazca.
+                Výstup: plán v poznámkach s rozpočtom hodín, ktorý sedí s kapacitou.
+          - slug: specialization-deep-dive-track
+            title: 'Absolvuj blok prehĺbenia podľa plánu'
+            type: practice
+            difficulty: 3
+            hours: 32
+            description: |
+                Pracuj podľa plánu z predchádzajúcej úlohy. Ku každému týždennému bloku zapíš do
+                poznámok čo si urobil, dôkaz (commit, konfigurácia, výsledok testu) a čo si sa naučil.
+                Úlohu dokonči, keď splníš aspoň 80 % míľnikov z plánu; nesplnené míľniky presuň
+                do backlogu s dôvodom.
+          - slug: specialization-capstone
+            title: 'Postav capstone projekt vo zvolenej špecializácii'
+            type: project
+            difficulty: 3
+            hours: 45
+            description: |
+                Postav verejný projekt, ktorý dokazuje zvolenú špecializáciu a nadväzuje na tvoje
+                portfóliové projekty.
+
+                Variant A – AI infraštruktúra: nasaď RAG asistenta ako produkčnú platformu — kontajnery,
+                Kubernetes (alebo EKS) cez infraštruktúru ako kód, self-hosted alebo gateway na LLM,
+                autoscaling, CI/CD s automatickými evaluáciami, observabilita (latencia, tokeny,
+                cena na požiadavku), záťažový test. Metriky: p95 latencia, cena na 1000 požiadaviek,
+                čas obnovy po páde podu.
+
+                Variant B – AI bezpečnosť: postav nástroj alebo službu na bezpečnostné testovanie LLM
+                aplikácií — rozšírená sada útokov (aspoň 100, mapované na OWASP Top 10 for LLM
+                a MITRE ATLAS), spustiteľná v CI proti ľubovoľnému HTTP endpointu, report s block rate
+                a odporúčaniami, plus ukážkový audit vlastného RAG asistenta. Metriky: pokrytie kategórií,
+                block rate pred/po, počet nájdených problémov.
+
+                Výstup v oboch variantoch: verejný repozitár, README s architektúrou, metrikami
+                a obmedzeniami a krátke demo video alebo článok na ukri.sk.
+          - slug: specialization-positioning-update
+            title: 'Prepoj špecializáciu s CV, LinkedIn a ukri.sk'
+            type: practice
+            difficulty: 1
+            hours: 4
+            description: |
+                Aktualizuj CV, LinkedIn titulok a sekciu služieb na ukri.sk tak, aby komunikovali zvolený
+                smer a obsahovali odkazy na capstone, write-up z modulu 17 a článok z modulu 18.
+                Pošli prihlášku aspoň na 5 inzerátov z analýzy s najvyššou zhodou alebo oslov 5
+                potenciálnych klientov a zapíš si reakcie.

@@ -33,7 +33,22 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'weekly_hours' => 10,
+            'study_days' => [1, 2, 3, 4, 5],
+            'start_date' => now()->startOfWeek()->toDateString(),
+            'onboarded_at' => now(),
         ];
+    }
+
+    /**
+     * A freshly registered user who has not completed onboarding yet.
+     */
+    public function notOnboarded(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'start_date' => null,
+            'onboarded_at' => null,
+        ]);
     }
 
     /**

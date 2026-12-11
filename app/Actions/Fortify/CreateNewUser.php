@@ -19,6 +19,9 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        // Single-user app: only the very first account can be registered.
+        abort_if(User::query()->exists(), 403, 'Registrácia je uzavretá.');
+
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),

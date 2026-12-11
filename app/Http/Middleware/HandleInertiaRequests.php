@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Tasks\Timer;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,7 +42,28 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'timer' => fn () => $this->runningTimer($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * The globally visible start/stop timer, if one is running.
+     *
+     * @return array{task_id: int, task_title: string, started_at: string}|null
+     */
+    private function runningTimer(Request $request): ?array
+    {
+        if ($request->user() === null) {
+            return null;
+        }
+
+        $entry = app(Timer::class)->running();
+
+        return $entry === null ? null : [
+            'task_id' => $entry->task_id,
+            'task_title' => $entry->task->title,
+            'started_at' => $entry->started_at->toIso8601String(),
         ];
     }
 }

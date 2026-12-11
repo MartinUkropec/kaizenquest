@@ -1,0 +1,864 @@
+phase:
+    slug: phase-2-infrastructure
+    title: 'Infraštruktúra'
+    description: 'Postaviť pevný DevOps základ pod AI aplikácie: kontajnery, CI/CD, servery, Kubernetes, AWS certifikácia a observability LLM systémov. Fáza končí aktívnym hľadaním práce ako AI Integration / AI Automation Engineer.'
+    month_from: 3
+    month_to: 9
+
+modules:
+    # ---------------------------------------------------------------- 9
+    - slug: docker-deep-dive
+      code: '9'
+      title: 'Docker do hĺbky'
+      goal: 'Viem zabaliť Laravel AI aplikáciu do malých, bezpečných produkčných image a spustiť celý stack cez docker compose.'
+      milestone: false
+      definition_of_done: |
+          - obe portfóliové Laravel aplikácie majú multi-stage Dockerfile, výsledný image pod 200 MB, beží ako non-root
+          - `docker compose up` spustí kompletný stack (app, nginx, MySQL, Redis, queue worker, scheduler) na čistom stroji do 5 minút
+          - image prejde skenom zraniteľností bez nálezov úrovne CRITICAL
+          - build s teplou cache trvá pod 60 s vďaka správnemu poradiu vrstiev
+      resources:
+          - title: 'Docker – oficiálna dokumentácia'
+            url: 'https://docs.docker.com'
+          - title: 'Docker Compose – dokumentácia'
+            url: 'https://docs.docker.com/compose/'
+      tasks:
+          - slug: docker-deep-dive-layers-cache
+            title: 'Preštuduj vrstvy, build cache a BuildKit'
+            type: learn
+            difficulty: 1
+            hours: 3
+            description: |
+                Prečítaj v oficiálnej dokumentácii časti o build cache, multi-stage builds a .dockerignore.
+                Na jednoduchom Dockerfile experimentálne over, ktorá zmena invaliduje ktoré vrstvy
+                (`docker build --progress=plain`, `docker history`). Výstup: poznámka s 5 pravidlami
+                pre poradie inštrukcií a vlastným .dockerignore pre Laravel (vendor, node_modules, .env, storage/logs).
+          - slug: docker-deep-dive-multistage-laravel
+            title: 'Napíš multi-stage Dockerfile pre Laravel s PHP-FPM a nginx'
+            type: project
+            difficulty: 3
+            hours: 6
+            description: |
+                Pre RAG docs assistanta napíš multi-stage Dockerfile: stage composer (bez dev závislostí,
+                `--no-dev --optimize-autoloader`), stage node (Vite build), finálny stage na php-fpm-alpine.
+                Akceptačné kritériá: výsledný image pod 200 MB, žiadne dev závislosti ani node_modules,
+                proces beží ako non-root používateľ, OPcache zapnutý, healthcheck definovaný.
+                Výstup: Dockerfile v repozitári + tabuľka veľkostí pred/po v README.
+          - slug: docker-deep-dive-compose-stack
+            title: 'Zostav docker compose stack pre celú aplikáciu'
+            type: project
+            difficulty: 2
+            hours: 5
+            description: |
+                Vytvor compose.yaml so službami app (php-fpm), nginx, mysql, redis, queue worker
+                (`php artisan queue:work`) a scheduler. Použi healthchecky a `depends_on: condition: service_healthy`,
+                pomenované volumes pre DB a Redis, sieť oddelenú od hosta, secrets cez .env mimo repozitára.
+                Kritérium: na čistom stroji `git clone && docker compose up -d` a aplikácia odpovedá do 5 minút.
+          - slug: docker-deep-dive-dev-vs-prod
+            title: 'Oddeľ dev a prod konfiguráciu cez compose override'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Priprav compose.override.yaml pre lokálny vývoj (bind mount kódu, Xdebug, Mailpit) a
+                compose.prod.yaml bez bind mountov a s reštart politikami. Over, že produkčná varianta
+                neobsahuje Xdebug (`php -m`) a že dev varianta má hot reload. Zapíš príkazy do Makefile.
+          - slug: docker-deep-dive-security-scan
+            title: 'Naskenuj image a odstráň kritické zraniteľnosti'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Spusti `docker scout cves` (alebo Trivy) na produkčný image. Odstráň všetky CRITICAL nálezy
+                (aktualizácia base image, odstránenie nepotrebných balíkov) a zdokumentuj zostávajúce HIGH
+                s odôvodnením. Pridaj read-only root filesystem a `cap_drop: [ALL]` tam, kde to aplikácia znesie.
+          - slug: docker-deep-dive-registry-multiarch
+            title: 'Publikuj multi-arch image do registry'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Pomocou `docker buildx` vytvor image pre linux/amd64 aj linux/arm64 a pushni ho do GitHub
+                Container Registry s tagmi podľa git SHA a semver. Over spustenie na Hetzner serveri (amd64)
+                aj lokálne na Macu (arm64) bez emulácie.
+          - slug: docker-deep-dive-invoice-pipeline
+            title: 'Kontajnerizuj e-mailovú invoice pipeline'
+            type: project
+            difficulty: 2
+            hours: 3
+            description: |
+                Aplikuj rovnaký postup na projekt e-mail faktúra → štruktúrované dáta. Queue worker beží
+                ako samostatná služba s 2 replikami (`deploy.replicas`), graceful shutdown cez `stop_signal: SIGTERM`
+                a `stop_grace_period` overený tak, že rozpracovaný job sa po `docker compose stop` nedokončí chybou.
+
+    # ---------------------------------------------------------------- 10
+    - slug: ci-cd
+      code: '10'
+      title: 'CI/CD'
+      goal: 'Každý push do main automaticky otestuje, zbuildí a nasadí moju Laravel aplikáciu bez výpadku.'
+      milestone: false
+      definition_of_done: |
+          - každý pull request spúšťa testy, Pint a PHPStan a pipeline trvá pod 5 minút
+          - merge do main automaticky nasadí aplikáciu na Hetzner server bez manuálneho kroku
+          - deploy bez výpadku overený 60 s loopom curl každých 200 ms s nulou ne-200 odpovedí
+          - rollback na predchádzajúci release trvá pod 1 minútu a je zdokumentovaný
+      resources:
+          - title: 'GitHub Actions – dokumentácia'
+            url: 'https://docs.github.com/actions'
+          - title: 'Docker – dokumentácia (build a push v CI)'
+            url: 'https://docs.docker.com'
+      tasks:
+          - slug: ci-cd-actions-fundamentals
+            title: 'Preštuduj workflows, jobs, matrix a cache v GitHub Actions'
+            type: learn
+            difficulty: 1
+            hours: 3
+            description: |
+                Prečítaj v dokumentácii GitHub Actions časti o syntaxi workflow, matrix stratégii,
+                cachovaní závislostí, secrets a environments. Výstup: poznámka s rozdielom medzi
+                `secrets`, `vars` a environment protection rules a so schémou tvojej cieľovej pipeline.
+          - slug: ci-cd-test-pipeline
+            title: 'Postav CI pipeline s testami, Pint a PHPStan'
+            type: project
+            difficulty: 2
+            hours: 4
+            description: |
+                Pre RAG docs assistanta vytvor workflow na pull_request: matrix PHP 8.3/8.4, MySQL a Redis
+                ako service containers, cache Composer a npm, `php artisan test --parallel`, Pint v test móde,
+                PHPStan level 6+. Kritérium: zelená pipeline pod 5 minút, PR nejde mergnúť bez zelenej (branch protection).
+          - slug: ci-cd-build-push-image
+            title: 'Automatizuj build a push Docker image'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Pridaj job, ktorý po merge do main zbuildí image cez docker/build-push-action s GHA cache
+                a pushne ho do GHCR s tagom git SHA. Kritérium: druhý build bez zmeny závislostí je aspoň
+                o 50 % rýchlejší ako prvý (zaznamenaj časy).
+          - slug: ci-cd-auto-deploy
+            title: 'Nastav automatický deploy na Hetzner server'
+            type: project
+            difficulty: 2
+            hours: 4
+            description: |
+                Deploy job s GitHub environment `production` (vyžaduje schválenie), SSH kľúčom s obmedzeným
+                deploy používateľom a known_hosts v secrets. Na serveri spusti migrácie, `config:cache`,
+                `route:cache` a `queue:restart`. Kritérium: od merge po živú verziu pod 5 minút, žiadny manuálny krok.
+          - slug: ci-cd-zero-downtime
+            title: 'Implementuj zero-downtime deploy s atomickým prepnutím releasu'
+            type: project
+            difficulty: 3
+            hours: 6
+            description: |
+                Implementuj release adresáre (`releases/<sha>`, symlink `current`, zdieľaný `storage` a `.env`)
+                alebo blue/green s dvomi kontajnermi za nginx. Počas deployu spusti 60 s loop curl každých
+                200 ms na health endpoint a ulož výsledok. Kritérium: 0 ne-200 odpovedí, migrácie sú spätne
+                kompatibilné (expand/contract), výstup testu je v README.
+          - slug: ci-cd-rollback-notify
+            title: 'Pridaj rollback a notifikácie o deployi'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Vytvor manuálne spustiteľný workflow (`workflow_dispatch`) na rollback na zvolený predchádzajúci
+                release a notifikáciu o úspechu/zlyhaní deployu (Slack, Discord alebo e-mail). Over rollback
+                naostro: trvá pod 1 minútu a aplikácia počas neho odpovedá.
+          - slug: ci-cd-security-hardening
+            title: 'Zabezpeč pipeline: OIDC, pinned actions, minimálne oprávnenia'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Nastav `permissions:` na minimum pre každý workflow, pinni third-party actions na commit SHA,
+                zapni Dependabot pre actions aj Composer. Ak deployuješ do AWS, použi OIDC namiesto dlhodobých
+                access keys. Výstup: checklist 6 bodov odškrtnutý v README.
+
+    # ---------------------------------------------------------------- 11
+    - slug: linux-servers
+      code: '11'
+      title: 'Linux a servery'
+      goal: 'Viem samostatne postaviť, zabezpečiť, monitorovať a obnoviť produkčný server pre Laravel AI aplikáciu bez CloudPanelu.'
+      milestone: false
+      definition_of_done: |
+          - čistý Hetzner server je zabezpečený a nakonfigurovaný skriptom (Ansible alebo bash) za menej ako 15 minút
+          - nginx, PHP-FPM a queue worker bežia pod systemd s automatickým reštartom
+          - monitoring posiela alert pri výpadku do 2 minút
+          - záloha DB je automatická, šifrovaná, mimo servera a obnova je otestovaná s nameraným časom
+      resources:
+          - title: 'nginx – dokumentácia'
+            url: 'https://nginx.org/en/docs/'
+          - title: 'systemd – manuálové stránky'
+            url: 'https://www.freedesktop.org/software/systemd/man/'
+          - title: 'Prometheus – dokumentácia'
+            url: 'https://prometheus.io/docs'
+      tasks:
+          - slug: linux-servers-hardening
+            title: 'Zabezpeč čistý server: SSH, firewall, automatické aktualizácie'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Na novom Hetzner VPS (najmenší plán, zmaž po module) vypni prihlásenie rootom a heslom,
+                nastav SSH len cez kľúč, ufw (len 22, 80, 443), fail2ban a unattended-upgrades.
+                Kritérium: `ssh root@` a prihlásenie heslom zlyhá, `nmap` z vonku ukáže len 3 otvorené porty.
+          - slug: linux-servers-nginx-config
+            title: 'Nakonfiguruj nginx pre Laravel s TLS, HTTP/2 a rate limitom'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Napíš nginx server block bez CloudPanelu: PHP-FPM cez unix socket, TLS cez Let's Encrypt
+                (certbot s automatickou obnovou), HTTP/2, gzip, cache hlavičky pre statiku, `limit_req`
+                pre API endpoint volajúci LLM (napr. 10 req/min na IP). Kritérium: SSL Labs hodnotenie A,
+                11. request za minútu dostane 429.
+          - slug: linux-servers-systemd-units
+            title: 'Spusti queue worker a scheduler ako systemd služby'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Vytvor systemd unit pre `queue:work` (Restart=always, limity pamäte cez MemoryMax)
+                a timer namiesto cronu pre `schedule:run`. Kritérium: po `kill -9` worker nabehne do 5 s,
+                po reboote servera bežia obe služby bez zásahu, logy sú dostupné cez `journalctl -u`.
+          - slug: linux-servers-logs
+            title: 'Zaveď centralizované a rotované logy'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Nastav Laravel log kanál na JSON formát, logrotate pre nginx a Laravel logy (14 dní, kompresia)
+                a limit veľkosti journald. Napíš 5 užitočných príkazov (`journalctl`, `grep`, `jq`) na nájdenie
+                chýb za posledných 24 h a top 10 najpomalších requestov z nginx access logu.
+          - slug: linux-servers-monitoring
+            title: 'Nasaď monitoring s node_exporter, Prometheus a alertmi'
+            type: project
+            difficulty: 3
+            hours: 6
+            description: |
+                Nasaď node_exporter, Prometheus a Grafanu (v Dockeri) a externý uptime check. Nastav alerty:
+                disk nad 80 %, CPU nad 90 % 5 minút, nedostupnosť aplikácie. Kritérium: pri zastavení nginx
+                príde notifikácia do 2 minút. Výstup: repozitár s konfiguráciou a screenshot dashboardu.
+          - slug: linux-servers-backups
+            title: 'Automatizuj šifrované zálohy a otestuj obnovu'
+            type: project
+            difficulty: 3
+            hours: 5
+            description: |
+                Denná záloha MySQL (`mysqldump --single-transaction`) a storage cez restic alebo borg
+                šifrovane do Hetzner Storage Box alebo S3, retencia 7 denných a 4 týždenných.
+                Kritérium: obnova na nový server podľa runbooku, nameraný čas obnovy (RTO) zapísaný v README,
+                alert ak záloha nezbehla 26 hodín.
+          - slug: linux-servers-provisioning-script
+            title: 'Zautomatizuj provisioning servera'
+            type: project
+            difficulty: 3
+            hours: 3
+            description: |
+                Spoj predchádzajúce kroky do Ansible playbooku alebo idempotentného bash skriptu.
+                Kritérium: z čistého Ubuntu servera je produkčne pripravený server za menej ako 15 minút,
+                druhé spustenie nespraví žiadnu zmenu. Po overení server zmaž.
+
+    # ---------------------------------------------------------------- 12
+    - slug: kubernetes-basics
+      code: '12'
+      title: 'Kubernetes základy'
+      goal: 'Rozumiem základným Kubernetes objektom a viem nasadiť Laravel AI aplikáciu do lokálneho klastra (k3s alebo kind).'
+      milestone: false
+      definition_of_done: |
+          - Laravel aplikácia beží v lokálnom klastri s Deployment, Service, Ingress, ConfigMap a Secret
+          - queue worker má vlastný Deployment a HPA škáluje web pody podľa CPU
+          - rolling update prebehne bez ne-200 odpovedí (overené curl loopom)
+          - viem vysvetliť rozdiel Pod / Deployment / Service / Ingress a kedy Kubernetes nepotrebujem
+      resources:
+          - title: 'Kubernetes – dokumentácia'
+            url: 'https://kubernetes.io/docs'
+          - title: 'k3s – dokumentácia'
+            url: 'https://docs.k3s.io'
+          - title: 'kind – dokumentácia'
+            url: 'https://kind.sigs.k8s.io'
+      tasks:
+          - slug: kubernetes-basics-concepts
+            title: 'Preštuduj architektúru a základné objekty Kubernetes'
+            type: learn
+            difficulty: 2
+            hours: 4
+            description: |
+                Prejdi časť Concepts v dokumentácii Kubernetes: control plane, Pod, Deployment, ReplicaSet,
+                Service, Ingress, ConfigMap, Secret, probes. Výstup: vlastný diagram, ako by sa tvoj
+                docker compose stack premietol do Kubernetes objektov (tabuľka služba → objekt).
+          - slug: kubernetes-basics-local-cluster
+            title: 'Rozbehni lokálny klaster a prejdi kubectl základy'
+            type: practice
+            difficulty: 1
+            hours: 3
+            description: |
+                Vytvor klaster cez kind (3 nody: 1 control plane, 2 workery) alebo k3s v VM. Nasaď nginx
+                Deployment, škáluj na 5 replík, zmaž pod a sleduj obnovu, použi `kubectl describe`, `logs`,
+                `exec`, `port-forward`. Výstup: cheat sheet 15 príkazov, ktoré si reálne použil.
+          - slug: kubernetes-basics-laravel-manifests
+            title: 'Napíš manifesty pre Laravel aplikáciu'
+            type: project
+            difficulty: 3
+            hours: 6
+            description: |
+                Pre RAG docs assistanta napíš manifesty: Deployment web (php-fpm + nginx sidecar),
+                Deployment queue worker, Service, Ingress, ConfigMap, Secret, Job pre migrácie.
+                Readiness a liveness probes, resource requests/limits. Kritérium: `kubectl apply -k` na
+                prázdny klaster a aplikácia odpovedá cez Ingress.
+          - slug: kubernetes-basics-stateful-deps
+            title: 'Pridaj MySQL a Redis so StatefulSet a PersistentVolume'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Nasaď MySQL ako StatefulSet s PersistentVolumeClaim a Redis ako Deployment. Over, že dáta
+                prežijú zmazanie podu MySQL. Zapíš do poznámky, prečo by si v produkcii radšej použil
+                spravovanú databázu (RDS) než DB v klastri.
+          - slug: kubernetes-basics-rolling-update-hpa
+            title: 'Over rolling update bez výpadku a autoscaling'
+            type: practice
+            difficulty: 3
+            hours: 4
+            description: |
+                Nastav `maxUnavailable: 0`, preStop hook a readiness probe. Počas `kubectl set image` spusti
+                60 s curl loop každých 200 ms: kritérium 0 chýb. Nainštaluj metrics-server a HPA (2–6 replík,
+                cieľ 60 % CPU), záťažovým testom (hey alebo k6) vyvolaj škálovanie a zaznamenaj počet replík.
+          - slug: kubernetes-basics-helm-kustomize
+            title: 'Parametrizuj nasadenie cez Kustomize overlays'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Rozdeľ manifesty na base a overlays dev/prod (rôzne repliky, limity, image tagy).
+                Prečítaj si, čo rieši Helm, a nainštaluj cez Helm jednu hotovú aplikáciu (napr. ingress-nginx).
+                Výstup: repozitár s kustomize štruktúrou a krátke porovnanie Kustomize vs Helm.
+          - slug: kubernetes-basics-when-not
+            title: 'Napíš rozhodovací dokument: Kubernetes vs jednoduchý server'
+            type: learn
+            difficulty: 1
+            hours: 2
+            description: |
+                Na 1 strane zhrň, kedy pre klienta (agentúrny web, SaaS, AI pipeline) zvoliť Kubernetes,
+                ECS, alebo jeden server s Dockerom. Zahrň náklady, prevádzkovú záťaž a tímové zručnosti.
+                Použiteľné ako odpoveď na pohovore.
+
+    # ---------------------------------------------------------------- 13.1
+    - slug: aws-saa-foundations
+      code: '13.1'
+      title: 'AWS SAA: Základy AWS a príprava'
+      goal: 'Mám bezpečne nastavený AWS účet s ochranou proti nečakaným nákladom, rozumiem štruktúre skúšky SAA-C03 a mám študijný plán.'
+      milestone: false
+      definition_of_done: |
+          - root účet má MFA a nepoužíva sa, každodenná práca prebieha cez IAM Identity Center alebo IAM používateľa s MFA
+          - billing alarm a AWS Budget (napr. 10 USD) posielajú e-mail, overené testovacou notifikáciou
+          - prečítaný oficiálny exam guide SAA-C03 a z neho vytvorený plán s dátumami pre domény 1–4
+          - vstupný diagnostický test urobený a skóre zaznamenané ako baseline
+      resources:
+          - title: 'AWS Certified Solutions Architect – Associate'
+            url: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/'
+          - title: 'AWS – dokumentácia'
+            url: 'https://docs.aws.amazon.com'
+      tasks:
+          - slug: aws-saa-foundations-account-security
+            title: 'Zabezpeč AWS účet: MFA na root, IAM admin, žiadne root kľúče'
+            type: practice
+            difficulty: 1
+            hours: 2
+            description: |
+                Zapni MFA na root, over že root nemá access keys, vytvor administrátora cez IAM Identity
+                Center (alebo IAM používateľa s MFA) a nakonfiguruj AWS CLI profil s SSO. Zapni CloudTrail
+                (jeden trail, všetky regióny). Kritérium: `aws sts get-caller-identity` vráti ne-root identitu.
+          - slug: aws-saa-foundations-billing-alarms
+            title: 'Nastav billing alarm, AWS Budget a návyk na cleanup'
+            type: practice
+            difficulty: 1
+            hours: 2
+            description: |
+                Zapni Billing alerts, vytvor CloudWatch billing alarm na 5 USD a AWS Budget na 10 USD
+                mesačne s e-mailom pri 50 %, 80 % a 100 %. Zapni Cost Explorer a označovanie zdrojov tagom
+                `project=saa-lab`. Napíš si cleanup checklist (EC2, EBS, Elastic IP, NAT Gateway, RDS, snapshoty),
+                ktorý spustíš po každom labe.
+          - slug: aws-saa-foundations-exam-guide
+            title: 'Prečítaj oficiálny exam guide SAA-C03 a urob študijný plán'
+            type: learn
+            difficulty: 1
+            hours: 3
+            description: |
+                Prečítaj oficiálny exam guide: 4 domény a ich váhy (30/26/24/20 %), formát otázok,
+                bodovanie (passing 720/1000). Z task statements vytvor checklist tém a priraď ich k týždňom
+                podľa kapacity 10 h/týždeň. Výstup: plán s cieľovým dátumom skúšky.
+          - slug: aws-saa-foundations-core-services
+            title: 'Zmapuj kľúčové služby a globálnu infraštruktúru'
+            type: learn
+            difficulty: 1
+            hours: 3
+            description: |
+                Z dokumentácie si vypíš: regióny, AZ, edge locations, shared responsibility model
+                a 25 najdôležitejších služieb pre SAA (EC2, S3, VPC, IAM, RDS, Aurora, DynamoDB, ELB,
+                Auto Scaling, Route 53, CloudFront, SQS, SNS, Lambda, ECS, EFS, KMS, CloudWatch ...).
+                Ku každej jedna veta: na čo ju použiť a ekvivalent v tvojom Hetzner/Laravel svete.
+          - slug: aws-saa-foundations-baseline-test
+            title: 'Urob diagnostický test a zapíš baseline'
+            type: practice
+            difficulty: 1
+            hours: 2
+            description: |
+                Urob oficiálnu sadu vzorových otázok (AWS Skill Builder official practice question set
+                alebo vzorové otázky z exam guide). Zapíš skóre po doménach a 5 najslabších tém,
+                ktoré dostanú v pláne viac času.
+
+    # ---------------------------------------------------------------- 13.2
+    - slug: aws-saa-secure
+      code: '13.2'
+      title: 'AWS SAA: Doména 1 – Návrh bezpečných architektúr (~30 %)'
+      goal: 'Viem navrhnúť bezpečný prístup k AWS zdrojom, bezpečné sieťové vrstvy a ochranu dát v pokoji aj pri prenose.'
+      milestone: false
+      definition_of_done: |
+          - postavený VPC lab s public/private subnetmi, security groups a NACL, po skončení zmazaný, náklady pod 2 USD
+          - IAM politiky s least privilege napísané ručne a otestované cez IAM Policy Simulator
+          - S3 bucket s KMS šifrovaním, blokovaným verejným prístupom a prístupom len z VPC endpointu
+          - aspoň 80 % úspešnosť na sade 50+ cvičných otázok z domény 1
+      resources:
+          - title: 'AWS – dokumentácia (IAM, VPC, KMS)'
+            url: 'https://docs.aws.amazon.com'
+          - title: 'AWS Certified Solutions Architect – Associate'
+            url: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/'
+      tasks:
+          - slug: aws-saa-secure-iam-deep-dive
+            title: 'Zvládni IAM: politiky, roly, STS a vyhodnocovanie oprávnení'
+            type: learn
+            difficulty: 2
+            hours: 4
+            description: |
+                Preštuduj v dokumentácii IAM logiku vyhodnocovania politík (explicit deny, SCP, permission
+                boundaries, resource-based policies), roly pre služby, cross-account prístup cez STS
+                AssumeRole a IAM Identity Center. Výstup: diagram toku vyhodnotenia a 10 vlastných otázok.
+          - slug: aws-saa-secure-least-privilege-lab
+            title: 'Napíš least-privilege politiku pre Laravel aplikáciu'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Napíš IAM politiku pre EC2 rolu Laravel aplikácie: čítanie/zápis len do jedného S3 prefixu,
+                odosielanie do jednej SQS fronty, čítanie jedného secretu v Secrets Manager. Over v IAM Policy
+                Simulator povolené aj zakázané akcie (min. 6 prípadov). Žiadne `*` v Resource.
+          - slug: aws-saa-secure-vpc-lab
+            title: 'Postav bezpečnú VPC so 2 AZ cez Terraform alebo CloudFormation'
+            type: practice
+            difficulty: 3
+            hours: 6
+            description: |
+                Cez IaC vytvor VPC s 2 AZ, public a private subnetmi, Internet Gateway, jednou NAT Gateway,
+                security groups (ALB → app → DB reťazenie cez SG referencie) a NACL. Pripoj bastion alebo
+                Session Manager bez otvoreného portu 22. Kritérium: inštancia v private subnete má
+                odchádzajúci internet, nie je dostupná zvonku. Po skončení `destroy`, náklady pod 2 USD.
+          - slug: aws-saa-secure-data-protection
+            title: 'Zabezpeč dáta: KMS, S3 politiky, Secrets Manager, ACM'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Vytvor S3 bucket so SSE-KMS (customer managed key), Block Public Access, bucket policy
+                vynucujúcou TLS a prístup len cez gateway VPC endpoint. Ulož API kľúč LLM providera do
+                Secrets Manager s rotáciou a načítaj ho z EC2 cez rolu. Zmaž zdroje (KMS kľúč naplánuj na zmazanie).
+          - slug: aws-saa-secure-threat-services
+            title: 'Porovnaj bezpečnostné služby: WAF, Shield, GuardDuty, Cognito'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Vytvor tabuľku: WAF, Shield Standard/Advanced, GuardDuty, Inspector, Macie, Security Hub,
+                Cognito user pools vs identity pools, Organizations a SCP. Pre každú: čo chráni, typický
+                scenár v otázke na skúške a kľúčové slovo, podľa ktorého ju v otázke spoznáš.
+          - slug: aws-saa-secure-practice-questions
+            title: 'Vyrieš 50+ cvičných otázok z domény 1 a rozober chyby'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Vyrieš minimálne 50 cvičných otázok k bezpečnosti (AWS Skill Builder alebo oficiálne vzorové
+                otázky). Ku každej chybe zapíš, prečo bola správna odpoveď správna a prečo tvoja nie.
+                Kritérium: úspešnosť aspoň 80 %, inak zopakuj slabé témy a ďalších 20 otázok.
+
+    # ---------------------------------------------------------------- 13.3
+    - slug: aws-saa-resilient
+      code: '13.3'
+      title: 'AWS SAA: Doména 2 – Návrh odolných architektúr (~26 %)'
+      goal: 'Viem navrhnúť škálovateľné, voľne previazané a vysoko dostupné architektúry s jasnou disaster recovery stratégiou.'
+      milestone: false
+      definition_of_done: |
+          - ALB pred Auto Scaling Group v 2 AZ prežije ukončenie inštancie bez výpadku, lab zmazaný, náklady pod 2 USD
+          - asynchrónny tok s SQS a DLQ funguje a chybná správa skončí v DLQ
+          - viem vysvetliť 4 DR stratégie (backup & restore, pilot light, warm standby, multi-site) s RPO/RTO
+          - aspoň 80 % úspešnosť na sade 50+ cvičných otázok z domény 2
+      resources:
+          - title: 'AWS – dokumentácia (EC2 Auto Scaling, ELB, SQS)'
+            url: 'https://docs.aws.amazon.com'
+          - title: 'AWS Certified Solutions Architect – Associate'
+            url: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/'
+      tasks:
+          - slug: aws-saa-resilient-alb-asg-lab
+            title: 'Postav ALB pred Auto Scaling Group v 2 AZ'
+            type: practice
+            difficulty: 3
+            hours: 5
+            description: |
+                Cez IaC (nadviaž na VPC z 13.2): launch template s user data spúšťajúcim tvoj Docker image,
+                ASG min 2 / max 4 v 2 AZ, ALB s health checkom na `/up`. Ukonči jednu inštanciu a počas toho
+                spúšťaj curl loop: kritérium 0 chýb a ASG nahradí inštanciu. Po skončení zmaž, náklady pod 2 USD.
+          - slug: aws-saa-resilient-decoupling-lab
+            title: 'Oddeľ spracovanie faktúr cez SQS, SNS a DLQ'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Prepoj invoice pipeline s SQS frontou (Laravel queue driver sqs) a dead-letter queue
+                (maxReceiveCount 3). Over, že chybný job po 3 pokusoch skončí v DLQ, a SNS fan-out
+                na 2 fronty. Porovnaj standard vs FIFO a visibility timeout vs dĺžku LLM volania. Zmaž zdroje.
+          - slug: aws-saa-resilient-data-ha
+            title: 'Preštuduj vysokú dostupnosť dát: RDS Multi-AZ, read replicas, Aurora, DynamoDB'
+            type: learn
+            difficulty: 2
+            hours: 4
+            description: |
+                Z dokumentácie porovnaj RDS Multi-AZ (instance vs cluster), read replicas, Aurora (Global
+                Database, Serverless v2), DynamoDB global tables, S3 replikáciu (CRR/SRR) a EBS snapshoty.
+                Výstup: tabuľka s RPO/RTO, nákladmi a typickým scenárom z otázky.
+          - slug: aws-saa-resilient-dr-strategies
+            title: 'Navrhni DR stratégiu pre svoju RAG aplikáciu'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Opíš 4 DR stratégie s RPO/RTO a nákladmi. Pre RAG docs assistanta navrhni pilot light
+                variant do druhého regiónu (Route 53 failover routing, replikácia S3 a DB) a nakresli
+                diagram. Pridaj, ako sa líši Route 53 health check routing (failover, latency, weighted).
+          - slug: aws-saa-resilient-serverless-containers
+            title: 'Porovnaj Lambda, ECS Fargate a EC2 pre odolnosť'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Nasaď jednoduchú Lambda funkciu (napr. webhook na príjem e-mailu) za API Gateway
+                a zmeraj cold start. Zapíš, kedy zvoliť Lambda, Fargate, EC2 a ako sa správajú pri výpadku AZ.
+                Zmaž zdroje, náklady prakticky 0 USD.
+          - slug: aws-saa-resilient-practice-questions
+            title: 'Vyrieš 50+ cvičných otázok z domény 2 a rozober chyby'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Vyrieš minimálne 50 cvičných otázok k odolnosti a HA. Chyby zapíš do spoločného súboru
+                omylov s vysvetlením. Kritérium: úspešnosť aspoň 80 %, inak doplň 20 otázok zo slabých tém.
+
+    # ---------------------------------------------------------------- 13.4
+    - slug: aws-saa-performant
+      code: '13.4'
+      title: 'AWS SAA: Doména 3 – Návrh výkonných architektúr (~24 %)'
+      goal: 'Viem vybrať výkonné riešenia úložiska, výpočtov, databáz, siete a príjmu dát podľa požiadaviek scenára.'
+      milestone: false
+      definition_of_done: |
+          - viem pre zadaný scenár vybrať správny typ úložiska (S3 trieda, EBS typ, EFS, FSx) a odôvodniť ho
+          - lab s CloudFront pred S3 a ElastiCache pred RDS ukázal merateľné zrýchlenie, zdroje zmazané, náklady pod 2 USD
+          - porovnávacia tabuľka databáz (RDS, Aurora, DynamoDB, ElastiCache, Redshift) s use-casami hotová
+          - aspoň 80 % úspešnosť na sade 50+ cvičných otázok z domény 3
+      resources:
+          - title: 'AWS – dokumentácia (S3, EBS, CloudFront, ElastiCache)'
+            url: 'https://docs.aws.amazon.com'
+          - title: 'AWS Certified Solutions Architect – Associate'
+            url: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/'
+      tasks:
+          - slug: aws-saa-performant-storage
+            title: 'Porovnaj úložiská: S3 triedy, EBS typy, EFS, FSx'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Z dokumentácie vytvor rozhodovaciu tabuľku: S3 (Standard, IA, One Zone-IA, Intelligent-Tiering,
+                Glacier triedy), EBS (gp3, io2, st1, sc1), EFS, FSx for Windows/Lustre, Storage Gateway.
+                Ku každej IOPS/priepustnosť, latencia, typický scenár. Pridaj S3 Transfer Acceleration a multipart upload.
+          - slug: aws-saa-performant-caching-lab
+            title: 'Zmeraj zrýchlenie cez CloudFront a ElastiCache'
+            type: practice
+            difficulty: 3
+            hours: 5
+            description: |
+                Nasaď statické assety RAG aplikácie do S3 za CloudFront (Origin Access Control) a zmeraj
+                latenciu zo Slovenska pred/po. Pridaj ElastiCache Redis pred RDS (najmenšie inštancie)
+                pre cache výsledkov vyhľadávania a zmeraj p95 latenciu endpointu pred/po. Zmaž všetko, náklady pod 2 USD.
+          - slug: aws-saa-performant-databases
+            title: 'Vyber správnu databázu pre scenár'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Porovnaj RDS, Aurora, DynamoDB (on-demand vs provisioned, DAX, GSI/LSI), ElastiCache,
+                Redshift, OpenSearch a Neptune. Pre každú 2 vzorové scenáre. Špeciálne: kde by si ukladal
+                embeddingy pre RAG na AWS (Aurora PostgreSQL pgvector, OpenSearch) a prečo.
+          - slug: aws-saa-performant-compute-network
+            title: 'Preštuduj výkon výpočtov a siete'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Rodiny EC2 inštancií (general, compute, memory, GPU), placement groups, Enhanced Networking,
+                Global Accelerator vs CloudFront, VPC peering vs Transit Gateway vs PrivateLink, Direct Connect
+                vs Site-to-Site VPN. Výstup: poznámka s kľúčovými slovami z otázok a správnou voľbou.
+          - slug: aws-saa-performant-ingestion
+            title: 'Prejdi služby na príjem a spracovanie dát'
+            type: learn
+            difficulty: 2
+            hours: 2
+            description: |
+                Kinesis Data Streams vs Data Firehose, Glue, Athena, EMR, QuickSight, Lake Formation.
+                Navrhni diagram: e-maily s faktúrami → S3 → spracovanie → Athena reporty, a uveď, kde
+                by bolo Kinesis zbytočné.
+          - slug: aws-saa-performant-practice-questions
+            title: 'Vyrieš 50+ cvičných otázok z domény 3 a rozober chyby'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Vyrieš minimálne 50 cvičných otázok k výkonu. Chyby doplň do súboru omylov.
+                Kritérium: úspešnosť aspoň 80 %. Zopakuj 20 najstarších chýb z domén 1 a 2 (spaced repetition).
+
+    # ---------------------------------------------------------------- 13.5
+    - slug: aws-saa-cost-exam
+      code: '13.5'
+      title: 'AWS SAA: Doména 4 – Návrh nákladovo optimalizovaných architektúr (~20 %) + skúška'
+      goal: 'Viem navrhnúť nákladovo efektívne riešenia a úspešne zložím skúšku AWS Certified Solutions Architect – Associate (SAA-C03).'
+      milestone: true
+      definition_of_done: |
+          - hotová nákladová analýza vlastnej architektúry v AWS Pricing Calculator s aspoň 3 optimalizáciami
+          - 2 kompletné cvičné testy (65 otázok, 130 minút) s výsledkom aspoň 80 %
+          - AWS účet po labe nemá žiadne bežiace platené zdroje (overené cez Cost Explorer a Tag Editor)
+          - skúška SAA-C03 zložená, certifikát pridaný na LinkedIn a do CV
+      resources:
+          - title: 'AWS Certified Solutions Architect – Associate'
+            url: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/'
+          - title: 'AWS – dokumentácia (Billing a Cost Management)'
+            url: 'https://docs.aws.amazon.com'
+          - title: 'AWS Pricing Calculator'
+            url: 'https://calculator.aws'
+      tasks:
+          - slug: aws-saa-cost-exam-pricing-models
+            title: 'Zvládni cenové modely: On-Demand, Savings Plans, Reserved, Spot'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Z dokumentácie porovnaj On-Demand, Reserved Instances, Compute/EC2 Savings Plans, Spot
+                (a Spot v ASG s mixed instances), Dedicated Hosts. Pridaj S3 lifecycle politiky, poplatky
+                za data transfer (medzi AZ, regiónmi, do internetu) a cenu NAT Gateway vs VPC endpoint.
+                Výstup: tabuľka s úsporou v % a typickým scenárom.
+          - slug: aws-saa-cost-exam-cost-analysis
+            title: 'Spočítaj a optimalizuj náklady svojej RAG architektúry'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                V AWS Pricing Calculator vyčísli mesačnú cenu RAG docs assistanta na AWS (ALB, 2× EC2 alebo
+                Fargate, RDS, S3, CloudFront) pre 1 000 používateľov. Navrhni aspoň 3 optimalizácie
+                (Savings Plan, Graviton, S3 lifecycle, VPC endpoint namiesto NAT) s úsporou v USD
+                a porovnaj s Hetzner variantom.
+          - slug: aws-saa-cost-exam-cleanup-audit
+            title: 'Urob finálny audit a cleanup AWS účtu'
+            type: practice
+            difficulty: 1
+            hours: 1
+            description: |
+                Cez Tag Editor, Cost Explorer a EC2 konzolu vo všetkých regiónoch over, že nebeží nič
+                platené: EC2, EBS, Elastic IP, NAT Gateway, RDS, ELB, snapshoty, KMS kľúče. Zapíš celkové
+                náklady všetkých SAA labov (cieľ pod 15 USD).
+          - slug: aws-saa-cost-exam-domain-questions
+            title: 'Vyrieš 40+ cvičných otázok z domény 4'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Vyrieš minimálne 40 cvičných otázok k nákladovej optimalizácii a doplň súbor omylov.
+                Kritérium: úspešnosť aspoň 80 %.
+          - slug: aws-saa-cost-exam-practice-exam-1
+            title: 'Urob prvý kompletný cvičný test v reálnych podmienkach'
+            type: practice
+            difficulty: 3
+            hours: 5
+            description: |
+                Oficiálny practice exam (AWS Skill Builder) alebo ekvivalent: 65 otázok, 130 minút, bez
+                prestávky a poznámok. Potom aspoň 2 hodiny rozboru všetkých chýb a neistých odpovedí.
+                Zapíš skóre po doménach. Ak pod 75 %, pridaj týždeň opakovania slabej domény.
+          - slug: aws-saa-cost-exam-practice-exam-2
+            title: 'Urob druhý cvičný test a dosiahni aspoň 80 %'
+            type: practice
+            difficulty: 3
+            hours: 5
+            description: |
+                Druhý kompletný test (iná sada otázok) v reálnych podmienkach, 130 minút. Kritérium
+                pripravenosti: aspoň 80 % a žiadna doména pod 70 %. Rozober chyby a prejdi celý súbor omylov.
+          - slug: aws-saa-cost-exam-book-and-take
+            title: 'Objednaj a zlož skúšku SAA-C03'
+            type: project
+            difficulty: 3
+            hours: 6
+            description: |
+                Objednaj termín cez stránku certifikácie (online proctored alebo testovacie centrum).
+                Pred objednaním si na stránke certifikácie over aktuálne podmienky, ceny a možnosti
+                úprav skúšky pre ľudí, ktorým angličtina nie je materinský jazyk. Deň pred
+                skúškou len zopakuj súbor omylov. Po zložení pridaj Credly badge na LinkedIn a do CV.
+                Proof: verejný odkaz na Credly badge.
+
+    # ---------------------------------------------------------------- 14
+    - slug: ai-observability
+      code: '14'
+      title: 'Observability a prevádzka AI systémov'
+      goal: 'Vidím do svojich AI aplikácií: metriky, trace každého LLM volania, náklady na request a viem rýchlo nájsť príčinu problému.'
+      milestone: false
+      definition_of_done: |
+          - RAG aplikácia exportuje OpenTelemetry traces, kde je vidno retrieval, LLM volanie a tokeny v jednom trace
+          - Grafana dashboard ukazuje latenciu p50/p95, chybovosť, tokeny a náklady v USD za deň a za používateľa
+          - alert pri prekročení denného rozpočtu na LLM a pri chybovosti nad 5 %
+          - zdokumentovaný runbook pre 3 typické incidenty (výpadok providera, rate limit, nárast nákladov)
+      resources:
+          - title: 'OpenTelemetry – dokumentácia'
+            url: 'https://opentelemetry.io/docs'
+          - title: 'Prometheus – dokumentácia'
+            url: 'https://prometheus.io/docs'
+          - title: 'Grafana – dokumentácia'
+            url: 'https://grafana.com/docs'
+      tasks:
+          - slug: ai-observability-concepts
+            title: 'Preštuduj metriky, logy, traces a GenAI semantic conventions'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Prečítaj v dokumentácii OpenTelemetry koncepty (signals, spans, context propagation,
+                collector) a semantic conventions pre generatívnu AI (`gen_ai.*` atribúty). Výstup: zoznam
+                atribútov, ktoré budeš logovať pri každom LLM volaní (model, input/output tokeny, latencia, cena, prompt verzia).
+          - slug: ai-observability-otel-tracing
+            title: 'Pridaj OpenTelemetry tracing do RAG aplikácie'
+            type: project
+            difficulty: 3
+            hours: 6
+            description: |
+                Inštrumentuj RAG docs assistanta: HTTP request → embedding → vektorové vyhľadávanie →
+                LLM volanie → odpoveď ako jeden trace s vnorenými spanmi, vrátane queue jobov (propagácia kontextu).
+                Exportuj cez OTel Collector do Grafana Tempo alebo Jaeger. Kritérium: pre ľubovoľný request
+                vidíš, koľko % času zabral retrieval vs LLM.
+          - slug: ai-observability-cost-tracking
+            title: 'Implementuj sledovanie nákladov na LLM v Laraveli'
+            type: project
+            difficulty: 2
+            hours: 4
+            description: |
+                Pri každom LLM volaní ulož do DB tokeny, model, cenu v USD (tabuľka cien v configu),
+                používateľa, feature a prompt verziu. Exportuj Prometheus metriky (counter tokenov a nákladov
+                s labelmi model a feature). Kritérium: report nákladov za deň, model a používateľa,
+                výsledok sa zhoduje s faktúrou providera s odchýlkou pod 5 %.
+          - slug: ai-observability-dashboard-alerts
+            title: 'Postav Grafana dashboard a alerty pre AI aplikáciu'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Dashboard: requesty/min, latencia p50/p95 pre LLM volania, chybovosť podľa typu (timeout,
+                rate limit, 5xx), tokeny a USD za deň, dĺžka queue. Alerty: denný rozpočet prekročený
+                o 80 %, chybovosť nad 5 % 10 minút, queue nad 100 jobov. Otestuj každý alert umelou chybou.
+          - slug: ai-observability-quality-signals
+            title: 'Sleduj kvalitu odpovedí, nie len prevádzku'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Pridaj palec hore/dole k odpovediam RAG asistenta a ulož ho k trace ID. Sleduj metriku
+                "odpovede bez nájdeného kontextu" a podiel negatívnych hodnotení za týždeň. Nastav nočný
+                job, ktorý spustí 20 regresných otázok a zaznamená skóre do metriky.
+          - slug: ai-observability-resilience-runbook
+            title: 'Implementuj fallbacky a napíš runbook incidentov'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Pridaj retry s exponenciálnym backoffom, timeout, circuit breaker a fallback na druhý model
+                alebo providera. Simuluj výpadok providera a rate limit (429) a over v traces, že fallback zabral.
+                Napíš runbook pre 3 incidenty: výpadok providera, rate limit, náhly nárast nákladov.
+
+    # ---------------------------------------------------------------- 15
+    - slug: job-applications
+      code: '15'
+      title: 'Prihlasovanie na pozície AI Engineer / AI Automation Engineer'
+      goal: 'Mám pripravené CV, LinkedIn a portfólio pre AI Integration / AI Automation Engineer pozície a aktívne prechádzam pohovormi.'
+      milestone: true
+      definition_of_done: |
+          - CV v angličtine aj slovenčine (max. 2 strany) s merateľnými výsledkami z 2 AI projektov a AWS certifikáciou
+          - LinkedIn profil aktualizovaný a aspoň 2 odborné príspevky publikované
+          - odoslaných aspoň 25 cielených prihlášok so záznamom v trackeri
+          - absolvované aspoň 3 pohovory a pripravené odpovede na 20 technických a behaviorálnych otázok
+      resources:
+          - title: 'LinkedIn – Pomocník'
+            url: 'https://www.linkedin.com/help'
+      tasks:
+          - slug: job-applications-target-roles
+            title: 'Zmapuj trh a definuj cieľové pozície'
+            type: learn
+            difficulty: 1
+            hours: 3
+            description: |
+                Prejdi aspoň 30 inzerátov (SK, CZ, remote EU) na AI Engineer, AI Automation Engineer,
+                AI Integration Engineer. Zapíš do tabuľky najčastejšie požadované zručnosti, platové
+                rozpätia a typ firmy. Výstup: 10 cieľových firiem a zoznam medzier, ktoré do pohovorov doplníš.
+          - slug: job-applications-portfolio-polish
+            title: 'Doladi portfólio projekty pre náborárov'
+            type: project
+            difficulty: 2
+            hours: 5
+            description: |
+                Pre invoice pipeline a RAG docs assistanta: README s architektúrnym diagramom, demo video
+                do 3 minút, živé demo alebo screenshoty, sekcia "výsledky" s číslami (presnosť extrakcie,
+                latencia, náklady na request) a sekcia o infraštruktúre (Docker, CI/CD, observability).
+                Pridaj ich na ukri.sk.
+          - slug: job-applications-cv
+            title: 'Prepíš CV na AI Integration / AI Automation Engineer'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                CV v angličtine a slovenčine, max. 2 strany: headline zameraný na AI integrácie, každá
+                odrážka vo formáte akcia + technológia + merateľný výsledok, 4 roky agentúr preformuluj
+                cez automatizáciu a integrácie. Daj ho prečítať 2 ľuďom z odboru a zapracuj spätnú väzbu.
+          - slug: job-applications-linkedin
+            title: 'Aktualizuj LinkedIn a publikuj 2 odborné príspevky'
+            type: practice
+            difficulty: 1
+            hours: 3
+            description: |
+                Nový headline, sekcia About, Featured s 2 projektmi, AWS certifikát, zapnuté Open to Work
+                (len pre náborárov). Napíš 2 príspevky z vlastnej praxe (napr. "koľko stojí RAG na request
+                a ako som to znížil o X %"). Kritérium: oba publikované.
+          - slug: job-applications-interview-prep
+            title: 'Priprav sa na technické a behaviorálne pohovory'
+            type: practice
+            difficulty: 3
+            hours: 6
+            description: |
+                Priprav písomné odpovede na 20 otázok: návrh RAG systému, ako znížiť halucinácie, ako
+                merať kvalitu LLM výstupov, náklady a rate limity, zero-downtime deploy, návrh AWS architektúry,
+                plus 5 STAR príbehov z agentúr. Urob 2 cvičné system design pohovory (nahraj sa alebo s kolegom).
+          - slug: job-applications-apply-track
+            title: 'Odošli 25 cielených prihlášok a veď tracker'
+            type: practice
+            difficulty: 2
+            hours: 5
+            description: |
+                Odošli aspoň 25 prihlášok, každú s prispôsobeným motivačným odstavcom a odkazom na
+                relevantný projekt. Veď tracker (firma, pozícia, dátum, stav, ďalší krok, kontakt).
+                Kritérium: follow-up do 7 dní pri každej bez odpovede, týždenný prehľad konverzie.
+          - slug: job-applications-interviews-retro
+            title: 'Absolvuj aspoň 3 pohovory a urob retrospektívu'
+            type: practice
+            difficulty: 3
+            hours: 4
+            description: |
+                Po každom pohovore do 24 hodín zapíš otázky, čo išlo dobre a čo zlepšiť. Po 3 pohovoroch
+                aktualizuj prípravu a CV podľa najčastejších medzier. Pri ponuke porovnaj ju s freelance
+                sadzbou na ukri.sk (čistý mesačný príjem, benefity, rast).

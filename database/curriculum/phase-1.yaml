@@ -1,0 +1,695 @@
+phase:
+    slug: phase-1-ai-integrations
+    title: 'AI integrácie'
+    description: 'Za 3 mesiace sa z Laravel vývojára stanem človekom, ktorý vie do firemných procesov spoľahlivo zapojiť LLM, RAG a automatizácie. Výstupom sú 2 verejné portfóliové projekty a repozícia ukri.sk na AI automatizácie pre firmy.'
+    month_from: 0
+    month_to: 3
+
+modules:
+    # ---------------------------------------------------------------- 1
+    - slug: llm-fundamentals
+      code: '1'
+      title: 'LLM základy'
+      goal: 'Rozumiem, ako LLM generuje text, čo sú tokeny a kontextové okno, koľko volanie stojí a viem napísať prompt, ktorý dáva stabilné výsledky.'
+      milestone: false
+      definition_of_done: |
+          - Mám vlastnými slovami napísané poznámky (min. 1 strana) o tokenizácii, kontextovom okne, temperature a halucináciách.
+          - Mám tabuľku nákladov pre aspoň 3 modely a 3 reálne scenáre z mojich zákaziek.
+          - Mám knižnicu aspoň 5 otestovaných promptov v repozitári s ukážkovými vstupmi a výstupmi.
+          - Viem pred klientom za 5 minút vysvetliť, prečo model halucinuje a ako to obmedziť.
+      resources:
+          - title: 'Anthropic – dokumentácia (Claude)'
+            url: 'https://docs.claude.com'
+          - title: 'OpenAI – dokumentácia platformy'
+            url: 'https://platform.openai.com/docs'
+      tasks:
+          - slug: llm-fundamentals-how-models-work-notes
+            title: 'Spíš poznámky o tom, ako funguje LLM'
+            type: learn
+            difficulty: 1
+            hours: 2.5
+            description: |
+                Prejdi úvodné časti dokumentácie Anthropic a OpenAI (modely, tokeny, kontextové okno,
+                temperature, system prompt). Výstup: súbor `notes/llm-zaklady.md` (min. 600 slov)
+                s vysvetlením next-token prediction, tokenizácie, kontextového okna, temperature/top_p
+                a príčin halucinácií – vlastnými slovami, s 1 príkladom ku každému pojmu.
+          - slug: llm-fundamentals-token-cost-sheet
+            title: 'Vytvor tabuľku tokenov a nákladov pre 3 reálne scenáre'
+            type: practice
+            difficulty: 1
+            hours: 2
+            description: |
+                Zober 3 scenáre z tvojej praxe (napr. sumarizácia 10-stranovej zmluvy, klasifikácia
+                500 e-mailov/mesiac, chatbot so 1 000 konverzáciami/mesiac). Cez token counting API
+                alebo tokenizér zisti reálny počet tokenov na vzorových dátach a podľa oficiálneho
+                cenníka spočítaj mesačné náklady pre 3 modely (lacný, stredný, top). Výstup:
+                `token-costs.xlsx` alebo Google Sheet s jasným odporúčaním modelu pre každý scenár.
+          - slug: llm-fundamentals-first-api-call
+            title: 'Pošli prvé volania na Claude a OpenAI API z PHP'
+            type: practice
+            difficulty: 1
+            hours: 1.5
+            description: |
+                Vytvor si API kľúče, nastav limit výdavkov (napr. 10 €) a z čistého PHP skriptu
+                (Guzzle alebo Laravel HTTP klient) pošli rovnaký prompt na Claude aj OpenAI.
+                Vypíš odpoveď, počet vstupných/výstupných tokenov a cenu volania v €.
+                Kľúče drž v `.env`, nikdy nie v kóde.
+          - slug: llm-fundamentals-temperature-experiment
+            title: 'Zmeraj vplyv temperature na 10 opakovaní'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Pre 1 extrakčnú úlohu (vytiahni IČO, sumu a dátum z textu faktúry) a 1 kreatívnu úlohu
+                (napíš 3 nadpisy pre landing page) spusti každú 10× pri temperature 0, 0.5 a 1.
+                Zapíš do tabuľky, koľko výstupov bolo identických/správnych. Záver napíš do
+                `notes/temperature.md` (kedy akú hodnotu použiť).
+          - slug: llm-fundamentals-prompt-engineering-techniques
+            title: 'Vyskúšaj 6 techník prompt engineeringu na jednej úlohe'
+            type: learn
+            difficulty: 2
+            hours: 3
+            description: |
+                Prečítaj sekciu o prompt engineeringu v dokumentácii Anthropic. Na úlohe „klasifikuj
+                dopyt zákazníka do 5 kategórií“ porovnaj: jasné inštrukcie, rolu v system prompte,
+                few-shot príklady, XML tagy, chain-of-thought a prefill/štruktúrovaný výstup.
+                Na 20 ručne označených dopytoch zmeraj presnosť každej varianty (x/20).
+          - slug: llm-fundamentals-prompt-library
+            title: 'Zostav verejnú knižnicu 5 otestovaných promptov'
+            type: project
+            difficulty: 2
+            hours: 3
+            description: |
+                Vytvor verejný GitHub repozitár `prompt-library` s 5 promptmi pre typické firemné
+                úlohy (sumarizácia e-mailu, extrakcia údajov z faktúry, klasifikácia tiketu,
+                preklad SK↔EN s glosárom, odpoveď zákazníkovi v tóne značky). Každý prompt má vlastný
+                `.md` súbor: účel, prompt, 3 testovacie vstupy, očakávaný výstup a nameranú úspešnosť.
+      # ---------------------------------------------------------------- 2
+    - slug: llm-api-practice
+      code: '2'
+      title: 'LLM API v praxi'
+      goal: 'Viem z Laravelu volať Anthropic aj OpenAI API so štruktúrovaným JSON výstupom, tool callingom a streamingom a mám to zabalené v čistej service vrstve.'
+      milestone: false
+      definition_of_done: |
+          - Mám v Laraveli `LlmClient` rozhranie s 2 implementáciami (Anthropic, OpenAI), prepínateľné cez config.
+          - Štruktúrovaný výstup sa validuje proti JSON schéme a pri chybe sa automaticky opakuje (max. 2×).
+          - Mám funkčný tool calling s aspoň 3 nástrojmi napojenými na reálnu databázu.
+          - Streamovaná odpoveď sa zobrazuje v prehliadači token po tokene.
+          - Všetko je pokryté aspoň 10 Pest/PHPUnit testami s fake HTTP odpoveďami.
+      resources:
+          - title: 'Anthropic – dokumentácia API'
+            url: 'https://docs.claude.com'
+          - title: 'OpenAI – dokumentácia API'
+            url: 'https://platform.openai.com/docs'
+          - title: 'Laravel – dokumentácia (HTTP klient, fronty)'
+            url: 'https://laravel.com/docs'
+      tasks:
+          - slug: llm-api-practice-laravel-client-abstraction
+            title: 'Navrhni LlmClient rozhranie s 2 providermi v Laraveli'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                V novom Laravel projekte `ai-playground` vytvor rozhranie `App\Contracts\LlmClient`
+                s metódou `complete(array $messages, array $options): LlmResponse` a implementácie
+                `AnthropicClient` a `OpenAiClient` (oficiálne SDK alebo HTTP klient). Provider sa
+                volí v `config/llm.php`. `LlmResponse` nesie text, tokeny, cenu a latenciu v ms.
+                Napíš 4 testy s `Http::fake()`.
+          - slug: llm-api-practice-structured-output
+            title: 'Extrahuj štruktúrované JSON dáta z 20 textov faktúr'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Priprav 20 textov faktúr/objednávok (anonymizované alebo vymyslené, SK aj CZ).
+                Pomocou structured outputs / JSON schémy vytiahni: dodávateľ, IČO, DIČ, číslo
+                faktúry, dátum splatnosti, položky (názov, množstvo, cena), sumu s DPH. Výstup
+                validuj Laravel validátorom; pri nevalidnom JSON zopakuj volanie s chybou v prompte.
+                Zmeraj úspešnosť (koľko z 20 je 100 % správnych) pre 2 modely.
+          - slug: llm-api-practice-tool-calling
+            title: 'Postav chat s 3 nástrojmi nad databázou objednávok'
+            type: practice
+            difficulty: 3
+            hours: 5
+            description: |
+                Vytvor tabuľky `customers` a `orders` so seederom (50 zákazníkov, 300 objednávok).
+                Definuj 3 nástroje: `find_customer`, `list_orders(customer_id, status)` a
+                `order_stats(from, to)`. Implementuj tool-use slučku (model → nástroj → výsledok →
+                model) s limitom 5 krokov. Over na 10 otázkach typu „Koľko nezaplatených objednávok
+                má firma X za október?“ a zapíš, koľko odpovedí bolo správnych.
+          - slug: llm-api-practice-streaming
+            title: 'Zobraz streamovanú odpoveď v Laravel + Livewire/Alpine UI'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Implementuj streaming (SSE) z Claude API cez Laravel route vracajúcu
+                `response()->stream()` a zobraz text v prehliadači postupne (Livewire `wire:stream`
+                alebo Alpine + EventSource). Over, že prvý token sa zobrazí do 1,5 s a že zrušenie
+                požiadavky v prehliadači ukončí stream na serveri.
+          - slug: llm-api-practice-queue-and-retries
+            title: 'Spracuj 100 dokumentov cez frontu s retry a rate limitom'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Presuň LLM volania do Laravel jobu `ProcessDocumentWithLlm` na Redis fronte.
+                Nastav `tries`, exponenciálny `backoff`, `RateLimited` middleware (napr. 50 req/min)
+                a správne spracovanie chýb 429 a 529/overloaded. Spracuj dávku 100 dokumentov
+                a v Horizone over, že nič nezlyhalo natrvalo.
+          - slug: llm-api-practice-prompt-caching
+            title: 'Zmeraj úsporu z prompt cachingu'
+            type: learn
+            difficulty: 2
+            hours: 1.5
+            description: |
+                Prečítaj v dokumentácii, ako funguje prompt caching. Pošli 20 dopytov s rovnakým
+                dlhým kontextom (napr. 10-stranové obchodné podmienky) bez cache a s cache.
+                Porovnaj cenu a latenciu v tabuľke a zapíš, od akej dĺžky kontextu sa oplatí.
+          - slug: llm-api-practice-public-package
+            title: 'Zverejni ai-playground repozitár s testami a README'
+            type: project
+            difficulty: 2
+            hours: 2.5
+            description: |
+                Uprac `ai-playground`, doplň testy na min. 10 a zelené CI v GitHub Actions.
+                README obsahuje: architektúru (LlmClient, joby, nástroje), ukážku structured outputu,
+                GIF streamingu a tabuľku nameraných výsledkov z extrakcie faktúr. Repozitár je verejný.
+      # ---------------------------------------------------------------- 3
+    - slug: rag
+      code: '3'
+      title: 'RAG'
+      goal: 'Viem postaviť RAG nad firemnými dokumentmi v Laraveli – od chunkingu cez embeddingy a vektorové vyhľadávanie až po odpoveď s citáciou zdrojov – a zmerať jeho kvalitu.'
+      milestone: false
+      definition_of_done: |
+          - Mám v pgvector aspoň 200 zaindexovaných odsekov s embeddingmi a funkčné vyhľadávanie.
+          - Mám testovaciu sadu 20 otázok a zmeraný recall@5 pre aspoň 2 stratégie chunkingu.
+          - Porovnal som pgvector s Meilisearch alebo Typesense (hybridné vyhľadávanie) na rovnakých otázkach.
+          - Odpovede RAG obsahujú citácie konkrétnych zdrojov a pri chýbajúcej informácii model povie „neviem“.
+      resources:
+          - title: 'pgvector – oficiálny repozitár a dokumentácia'
+            url: 'https://github.com/pgvector/pgvector'
+          - title: 'PostgreSQL – dokumentácia'
+            url: 'https://www.postgresql.org/docs'
+          - title: 'Meilisearch – dokumentácia'
+            url: 'https://www.meilisearch.com/docs'
+          - title: 'Typesense – dokumentácia'
+            url: 'https://typesense.org/docs'
+      tasks:
+          - slug: rag-embeddings-concepts
+            title: 'Pochop embeddingy a kosínusovú podobnosť na 10 vetách'
+            type: learn
+            difficulty: 1
+            hours: 2
+            description: |
+                Prečítaj sekciu o embeddingoch v dokumentácii OpenAI/Anthropic. Vygeneruj embeddingy
+                pre 10 slovenských viet (5 párov s podobným významom, iným znením) a v PHP spočítaj
+                maticu kosínusovej podobnosti. Zapíš do `notes/embeddings.md`, či páry naozaj
+                vyšli ako najpodobnejšie a čo to znamená pre slovenčinu.
+          - slug: rag-pgvector-setup
+            title: 'Rozbehni PostgreSQL + pgvector vedľa Laravelu'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Nainštaluj PostgreSQL s rozšírením pgvector (lokálne cez Herd/Docker a na testovacom
+                Hetzner serveri). Vytvor migráciu s tabuľkou `document_chunks` (id, document_id,
+                content, metadata jsonb, embedding vector(N)) a HNSW indexom. Over dotazom s
+                operátorom `<=>`, že vyhľadanie 5 najbližších zo 1 000 riadkov trvá < 50 ms.
+          - slug: rag-laravel-docs-index
+            title: 'Zaindexuj 200 odsekov Laravel dokumentácie do pgvector'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Stiahni markdown Laravel dokumentácie (oficiálny repozitár laravel/docs), rozdeľ
+                ho na min. 200 odsekov, vygeneruj embeddingy dávkovo cez frontu a ulož do
+                `document_chunks` s metadátami (súbor, nadpis sekcie, URL). Artisan príkaz
+                `php artisan rag:index {path}` musí byť idempotentný (opakované spustenie
+                nevytvorí duplikáty – hash obsahu).
+          - slug: rag-recall-evaluation
+            title: 'Zmeraj recall@5 na 20 ručne napísaných otázkach'
+            type: practice
+            difficulty: 3
+            hours: 3
+            description: |
+                Napíš 20 otázok k Laravel dokumentácii a ku každej ručne urči správny odsek (gold).
+                Vytvor `php artisan rag:eval`, ktorý pre každú otázku spraví vyhľadanie top-5 a
+                vypíše recall@5 a MRR. Výsledok ulož ako baseline do `eval-results/baseline.json`.
+          - slug: rag-chunking-strategies
+            title: 'Porovnaj 3 stratégie chunkingu'
+            type: practice
+            difficulty: 3
+            hours: 3
+            description: |
+                Zaindexuj rovnaké dáta 3 spôsobmi: pevná dĺžka 500 tokenov, 500 tokenov s 15 %
+                prekryvom, delenie podľa nadpisov markdownu. Pre každú spusti `rag:eval` a výsledky
+                (recall@5, MRR, počet chunkov, cena embeddingov) zapíš do tabuľky. Vyber víťaza
+                a zdôvodni to v 3 vetách.
+          - slug: rag-hybrid-search-comparison
+            title: 'Porovnaj pgvector s hybridným vyhľadávaním v Meilisearch/Typesense'
+            type: practice
+            difficulty: 3
+            hours: 4
+            description: |
+                Zaindexuj rovnaké chunky do Meilisearch alebo Typesense (cez Laravel Scout) so
+                zapnutým hybridným (keyword + vektor) vyhľadávaním. Spusti tých istých 20 otázok
+                a porovnaj recall@5 s čistým pgvector. Pridaj 5 otázok s presnými výrazmi
+                (názvy metód, napr. `whereBelongsTo`) a sleduj, kde hybridné hľadanie pomôže.
+          - slug: rag-answer-with-citations
+            title: 'Generuj odpovede s citáciami zdrojov a odmietnutím'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Nad víťaznou konfiguráciou postav endpoint `POST /ask`, ktorý vráti odpoveď a pole
+                citácií (chunk id, nadpis, URL). Prompt vynúti citovanie a odpoveď „V dokumentoch
+                to nie je“ pri chýbajúcom kontexte. Over na 20 otázkach + 5 otázkach mimo dokumentácie:
+                min. 18/20 správne s platnou citáciou a 5/5 korektne odmietnutých.
+      # ---------------------------------------------------------------- 4
+    - slug: agents-automation
+      code: '4'
+      title: 'Agenti a automatizácia'
+      goal: 'Viem navrhnúť a postaviť automatizáciu v n8n aj vlastného agenta s MCP nástrojmi, s ľudským schválením tam, kde ide o peniaze alebo dáta zákazníka.'
+      milestone: false
+      definition_of_done: |
+          - Mám self-hostované n8n na Hetzneri za Cloudflare s HTTPS a zálohami.
+          - Mám aspoň 2 funkčné n8n workflowy volajúce LLM a môj Laravel endpoint.
+          - Mám vlastný MCP server s aspoň 3 nástrojmi nad Laravel aplikáciou, pripojený do Claude klienta.
+          - Mám agentický workflow so schvaľovacím krokom (human-in-the-loop) a auditným logom rozhodnutí.
+      resources:
+          - title: 'n8n – dokumentácia'
+            url: 'https://docs.n8n.io'
+          - title: 'Model Context Protocol – dokumentácia'
+            url: 'https://modelcontextprotocol.io'
+          - title: 'Anthropic – dokumentácia (tool use, agenti)'
+            url: 'https://docs.claude.com'
+      tasks:
+          - slug: agents-automation-n8n-self-host
+            title: 'Nasaď self-hostované n8n na Hetzner za Cloudflare'
+            type: practice
+            difficulty: 2
+            hours: 3
+            description: |
+                Podľa oficiálnej dokumentácie nasaď n8n (Docker) na Hetzner VPS, subdoménu
+                `n8n.ukri.sk` za Cloudflare s HTTPS, basic/owner autentifikáciou a PostgreSQL
+                ako databázou. Nastav dennú zálohu workflowov a credentials (export alebo DB dump)
+                a over obnovu na čistej inštancii.
+          - slug: agents-automation-n8n-email-classifier
+            title: 'Postav n8n workflow na triedenie e-mailov pomocou LLM'
+            type: practice
+            difficulty: 2
+            hours: 4
+            description: |
+                Workflow: IMAP trigger → LLM klasifikácia (dopyt, faktúra, reklamácia, spam, iné)
+                so štruktúrovaným JSON výstupom → podľa kategórie zápis do Google Sheetu a správa
+                do Slacku/Telegramu. Otestuj na 30 reálnych (anonymizovaných) e-mailoch, presnosť
+                zapíš (cieľ ≥ 27/30). Exportovaný workflow ulož ako JSON do repozitára.
+          - slug: agents-automation-n8n-laravel-webhook
+            title: 'Prepoj n8n s Laravel aplikáciou cez podpísaný webhook'
+            type: practice
+            difficulty: 2
+            hours: 2.5
+            description: |
+                V Laraveli vytvor endpoint `POST /api/automation/leads`, ktorý overí HMAC podpis
+                a cez Form Request zvaliduje payload. n8n workflow pošle obohatený lead (LLM
+                doplní odvetvie a prioritu 1–3). Nevalidný podpis musí vrátiť 401, napíš na to test.
+          - slug: agents-automation-mcp-concepts
+            title: 'Nauč sa architektúru MCP (host, klient, server, nástroje, zdroje)'
+            type: learn
+            difficulty: 2
+            hours: 2
+            description: |
+                Prejdi dokumentáciu na modelcontextprotocol.io (architektúra, transporty stdio a
+                Streamable HTTP, tools/resources/prompts). Nakresli diagram toku jedného tool callu
+                od používateľa po databázu a ulož ho do `notes/mcp.md` s 5 vetami o tom, kedy
+                použiť MCP a kedy obyčajný tool calling v API.
+          - slug: agents-automation-mcp-server-laravel
+            title: 'Vytvor MCP server s 3 nástrojmi nad Laravel aplikáciou'
+            type: project
+            difficulty: 3
+            hours: 5
+            description: |
+                Postav MCP server (PHP alebo oficiálne TypeScript/Python SDK), ktorý cez API
+                tvojej Laravel aplikácie sprístupní nástroje `search_orders`, `get_invoice_pdf_text`
+                a `create_draft_reply`. Pripoj ho do Claude Desktop/Claude Code a over 5 scenárov.
+                Verejný repozitár s README (inštalácia, konfigurácia, bezpečnosť – len read/draft
+                oprávnenia, žiadne mazanie).
+          - slug: agents-automation-human-in-the-loop
+            title: 'Pridaj schvaľovací krok s auditným logom do agentického workflowu'
+            type: practice
+            difficulty: 3
+            hours: 4
+            description: |
+                Agent navrhne odpoveď na reklamáciu a výšku dobropisu. Pred odoslaním sa vytvorí
+                záznam `approval_requests` (návrh, zdôvodnenie modelu, stav pending/approved/rejected)
+                a schvaľovateľ dostane e-mail s odkazom na Laravel stránku so schválením/úpravou.
+                Každé rozhodnutie sa zapíše do auditného logu. Bez schválenia sa nič neodošle –
+                pokry to testom.
+          - slug: agents-automation-workflow-patterns
+            title: 'Zdokumentuj 4 vzory agentických workflowov na vlastných príkladoch'
+            type: learn
+            difficulty: 2
+            hours: 1.5
+            description: |
+                Prečítaj v dokumentácii Anthropic časť o budovaní agentov. Pre vzory prompt chaining,
+                routing, paralelizácia a orchestrator-workers napíš ku každému 1 konkrétny príklad
+                z prostredia slovenskej firmy (e-shop, účtovníctvo, servis) a kedy by si agenta
+                naopak nepoužil. Výstup: `notes/agent-patterns.md`.
+      # ---------------------------------------------------------------- 5
+    - slug: evals-reliability
+      code: '5'
+      title: 'Evaluácie a spoľahlivosť'
+      goal: 'Viem merať kvalitu LLM výstupov, automaticky ich testovať pri každej zmene promptu a mám pod kontrolou logy, náklady a záložné riešenia pri výpadku.'
+      milestone: false
+      definition_of_done: |
+          - Mám eval sadu min. 30 prípadov, ktorá beží jedným príkazom a v CI.
+          - Každé LLM volanie sa loguje (prompt verzia, model, tokeny, cena, latencia, výsledok).
+          - Mám dashboard alebo report s mesačnými nákladmi a denným limitom s upozornením.
+          - Pri výpadku primárneho providera sa automaticky prepne na záložný model a test to overuje.
+      resources:
+          - title: 'Anthropic – dokumentácia (testovanie a evaluácie)'
+            url: 'https://docs.claude.com'
+          - title: 'OpenAI – dokumentácia (evals)'
+            url: 'https://platform.openai.com/docs'
+          - title: 'Laravel – dokumentácia (testovanie, logovanie)'
+            url: 'https://laravel.com/docs'
+      tasks:
+          - slug: evals-reliability-eval-concepts
+            title: 'Nauč sa typy evaluácií a navrhni metriky pre extrakciu faktúr'
+            type: learn
+            difficulty: 2
+            hours: 2
+            description: |
+                Prečítaj v dokumentácii Anthropic a OpenAI časti o definovaní kritérií úspechu
+                a evaluáciách. Pre úlohu extrakcie faktúr navrhni metriky (presná zhoda polí,
+                tolerancia pri sumách, LLM-as-judge pre voľný text) a cieľové hodnoty. Výstup:
+                `notes/evals.md` s tabuľkou metrík.
+          - slug: evals-reliability-eval-suite
+            title: 'Postav eval sadu 30 prípadov s príkazom php artisan llm:eval'
+            type: practice
+            difficulty: 3
+            hours: 4
+            description: |
+                Vytvor `tests/llm-evals/*.json` s 30 prípadmi (vstup + očakávaný výstup) pre
+                extrakciu faktúr vrátane 5 zákerných (sken s chybou OCR, 2 meny, dobropis,
+                chýbajúce IČO, faktúra v angličtine). Príkaz `php artisan llm:eval --prompt=v2`
+                vypíše skóre po poliach a celkové %, výsledok uloží s časovou pečiatkou.
+          - slug: evals-reliability-ci-regression
+            title: 'Spúšťaj evaly v GitHub Actions pri zmene promptu'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Prompty presuň do verzovaných súborov `resources/prompts/*.md`. GitHub Actions
+                workflow spustí `llm:eval` iba pri zmene v `resources/prompts/` a zlyhá, ak skóre
+                klesne o viac ako 3 percentuálne body oproti uloženej baseline.
+          - slug: evals-reliability-llm-logging
+            title: 'Loguj každé LLM volanie do tabuľky llm_calls'
+            type: practice
+            difficulty: 2
+            hours: 2.5
+            description: |
+                Do `LlmClient` pridaj middleware/dekorátor, ktorý zapíše do tabuľky `llm_calls`:
+                provider, model, verzia promptu, vstupné/výstupné tokeny, cena v €, latencia,
+                stav (ok/error/retry) a hash vstupu. Citlivé dáta (e-maily, IBAN) maskuj pred
+                uložením. Napíš test, že maskovanie funguje.
+          - slug: evals-reliability-cost-guard
+            title: 'Nastav denný limit nákladov s upozornením'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Z `llm_calls` sprav prehľad nákladov po dňoch a projektoch (Filament widget alebo
+                jednoduchá Blade stránka). Pridaj plánovaný príkaz, ktorý pri prekročení 80 %
+                denného limitu pošle upozornenie a pri 100 % zablokuje nekritické joby.
+          - slug: evals-reliability-fallbacks
+            title: 'Implementuj fallback na záložný model a degradovaný režim'
+            type: practice
+            difficulty: 3
+            hours: 3
+            description: |
+                Pri chybe 5xx/529 alebo timeoute > 30 s sa volanie zopakuje na záložnom
+                provideri (Anthropic ↔ OpenAI). Ak zlyhajú oba, dokument sa označí na ručné
+                spracovanie a nič sa nestratí. Simuluj výpadok cez `Http::fake()` v 3 testoch
+                a over aj circuit breaker (po 5 chybách za minútu sa primárny provider na 2 min preskakuje).
+      # ---------------------------------------------------------------- 6
+    - slug: portfolio-invoice-pipeline
+      code: '6'
+      title: 'Portfóliový projekt č. 1: Spracovanie faktúr z e-mailu'
+      goal: 'Mám verejne nasadenú Laravel aplikáciu, ktorá automaticky spracuje faktúry a objednávky z e-mailu (PDF → štruktúrované dáta → schválenie → export) a môžem ju ukázať klientom.'
+      milestone: true
+      definition_of_done: |
+          - Aplikácia beží na verejnej doméne s demo účtom a ukážkovými dátami.
+          - Spracuje PDF prílohu z e-mailu end-to-end bez zásahu do 2 minút.
+          - Presnosť extrakcie na 30 testovacích faktúrach je min. 90 % polí a je zverejnená v README.
+          - Každý doklad prechádza schválením a exportuje sa do CSV/XML použiteľného v účtovnom softvéri.
+          - Repozitár má README s architektúrou, nákladmi na 1 doklad a krátke demo video.
+      resources:
+          - title: 'Laravel – dokumentácia (mail, fronty, súbory)'
+            url: 'https://laravel.com/docs'
+          - title: 'Anthropic – dokumentácia (PDF a vision vstup)'
+            url: 'https://docs.claude.com'
+          - title: 'OpenAI – dokumentácia (structured outputs)'
+            url: 'https://platform.openai.com/docs'
+      tasks:
+          - slug: portfolio-invoice-pipeline-spec
+            title: 'Napíš špecifikáciu a dátový model aplikácie'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Napíš `SPEC.md` (max. 2 strany): používateľ (účtovníčka malej firmy), user flow,
+                stavy dokladu (received → extracted → needs_review → approved → exported / failed),
+                entity (Document, Supplier, InvoiceLine, Approval, Export) a mimo rozsahu.
+                Navrhni ERD a vytvor prázdny verejný repozitár `invoice-pipeline`.
+          - slug: portfolio-invoice-pipeline-email-ingest
+            title: 'Prijímaj e-maily s PDF prílohami a ukladaj ich ako doklady'
+            type: project
+            difficulty: 2
+            hours: 3
+            description: |
+                Implementuj príjem e-mailov (IMAP polling cez plánovaný príkaz alebo inbound
+                webhook od Mailgun/Postmark). Prílohy PDF/JPG ulož na disk (S3 kompatibilný),
+                vytvor záznam `documents` a zaraď job na extrakciu. Duplicitný e-mail
+                (rovnaký Message-ID) sa nespracuje dvakrát – test.
+          - slug: portfolio-invoice-pipeline-extraction
+            title: 'Extrahuj dáta z PDF do validovaného JSON'
+            type: project
+            difficulty: 3
+            hours: 4
+            description: |
+                Job pošle PDF modelu (natívny PDF/vision vstup, pri textových PDF najprv extrakcia
+                textu) a vyžiada JSON podľa schémy (dodávateľ, IČO, DIČ, IČ DPH, číslo, dátumy,
+                VS, IBAN, položky, základ a DPH podľa sadzieb, suma). Over súčty (položky = základ,
+                základ + DPH = suma) a IČO checksum; nezhody označ ako `needs_review` s dôvodom.
+          - slug: portfolio-invoice-pipeline-eval
+            title: 'Zmeraj presnosť na 30 testovacích faktúrach'
+            type: project
+            difficulty: 2
+            hours: 3
+            description: |
+                Priprav 30 rôznych faktúr (rôzni dodávatelia, SK/CZ/EN, 1 sken nízkej kvality)
+                s ručne vyplneným očakávaným JSON. Napoj ich na `llm:eval` z modulu 5. Iteruj
+                prompt, kým presnosť nie je ≥ 90 % polí, a výsledky pre 2 modely (presnosť,
+                cena/doklad, latencia) zverejni v `EVAL.md`.
+          - slug: portfolio-invoice-pipeline-approval-ui
+            title: 'Postav schvaľovacie rozhranie s náhľadom PDF'
+            type: project
+            difficulty: 2
+            hours: 4
+            description: |
+                Vo Filamente alebo Livewire vytvor obrazovku: vľavo náhľad PDF, vpravo predvyplnený
+                formulár s vyznačenými neistými poliami. Akcie: schváliť, upraviť a schváliť,
+                zamietnuť s dôvodom. Každá oprava sa uloží (pôvodná vs. opravená hodnota) pre
+                budúce zlepšovanie promptu.
+          - slug: portfolio-invoice-pipeline-export
+            title: 'Exportuj schválené doklady do CSV a XML'
+            type: project
+            difficulty: 2
+            hours: 2.5
+            description: |
+                Implementuj export schválených dokladov za obdobie do CSV (UTF-8, bodkočiarka)
+                a jednoduchého XML pripraveného na import do účtovného softvéru, plus voliteľný
+                webhook do n8n. Exportovaný doklad prejde do stavu `exported` a nedá sa
+                exportovať znova bez explicitnej akcie.
+          - slug: portfolio-invoice-pipeline-deploy
+            title: 'Nasaď aplikáciu s demo účtom na verejnú doménu'
+            type: project
+            difficulty: 2
+            hours: 2.5
+            description: |
+                Nasaď cez Forge/Ploi na Hetzner za Cloudflare (napr. `invoices-demo.ukri.sk`),
+                s Horizonom, plánovačom, zálohami DB a `llm_calls` logovaním. Vytvor demo účet
+                s 10 ukážkovými dokladmi a dennou obnovou dát. Nastav tvrdý mesačný limit
+                nákladov na API.
+          - slug: portfolio-invoice-pipeline-readme-case-study
+            title: 'Dokonči README, demo video a prípadovú štúdiu'
+            type: project
+            difficulty: 2
+            hours: 2.5
+            description: |
+                README: problém, architektúra (diagram), technológie, výsledky z `EVAL.md`,
+                náklady na 1 doklad, bezpečnosť a GDPR poznámky, spustenie lokálne. Nahraj
+                2–3 minútové demo video (e-mail → schválenie → export). Napíš 1-stranový
+                koncept prípadovej štúdie pre ukri.sk (problém → riešenie → čísla).
+      # ---------------------------------------------------------------- 7
+    - slug: portfolio-docs-assistant
+      code: '7'
+      title: 'Portfóliový projekt č. 2: Interný AI asistent nad firemnými dokumentmi'
+      goal: 'Mám verejne nasadeného interného AI asistenta, ktorý odpovedá na otázky nad firemnými dokumentmi s citáciami zdrojov a rešpektuje prístupové práva.'
+      milestone: true
+      definition_of_done: |
+          - Asistent beží na verejnej doméne s demo dátami (min. 30 dokumentov: PDF, DOCX, Markdown).
+          - Každá odpoveď obsahuje klikateľné citácie na konkrétny dokument a pasáž.
+          - Na 25 testovacích otázkach je min. 85 % správnych odpovedí a 100 % odmietnutí otázok mimo dokumentov.
+          - Používateľ vidí len odpovede z dokumentov, ku ktorým má prístup (overené testom).
+          - Repozitár má README s architektúrou, výsledkami evalu a demo video.
+      resources:
+          - title: 'pgvector – oficiálny repozitár a dokumentácia'
+            url: 'https://github.com/pgvector/pgvector'
+          - title: 'Anthropic – dokumentácia (citácie, RAG)'
+            url: 'https://docs.claude.com'
+          - title: 'Laravel – dokumentácia'
+            url: 'https://laravel.com/docs'
+      tasks:
+          - slug: portfolio-docs-assistant-spec-and-dataset
+            title: 'Priprav špecifikáciu a demo dataset 30 firemných dokumentov'
+            type: practice
+            difficulty: 2
+            hours: 2.5
+            description: |
+                Napíš `SPEC.md` pre fiktívnu firmu (napr. servisná spoločnosť s 40 zamestnancami):
+                role (zamestnanec, manažér, HR), typy otázok, mimo rozsahu. Vytvor min. 30
+                vymyslených dokumentov (interné smernice, cenníky, návody, HR pravidlá) vo formátoch
+                PDF, DOCX a MD, z toho 5 dostupných len pre HR.
+          - slug: portfolio-docs-assistant-ingestion
+            title: 'Postav ingestion pipeline pre PDF, DOCX a Markdown'
+            type: project
+            difficulty: 3
+            hours: 4
+            description: |
+                Upload v administrácii → extrakcia textu podľa typu → chunking (víťazná stratégia
+                z modulu 3) → embeddingy na fronte → pgvector. Pri zmene dokumentu sa pre-indexujú
+                len zmenené chunky. Stav indexácie je viditeľný v UI. Testy pre každý formát.
+          - slug: portfolio-docs-assistant-retrieval-acl
+            title: 'Implementuj vyhľadávanie s prístupovými právami'
+            type: project
+            difficulty: 3
+            hours: 3
+            description: |
+                Každý dokument má priradené roly/tímy, filter sa aplikuje priamo v SQL dotaze
+                nad pgvector (nie až po vyhľadaní). Pridaj re-ranking top-20 → top-5 (LLM alebo
+                hybridné skóre). Napíš test, že bežný zamestnanec nikdy nedostane chunk z HR dokumentu.
+          - slug: portfolio-docs-assistant-chat-citations
+            title: 'Vytvor chat UI so streamingom a klikateľnými citáciami'
+            type: project
+            difficulty: 2
+            hours: 4
+            description: |
+                Livewire chat s históriou konverzácie, streamovanou odpoveďou a citáciami v tvare
+                [1], [2]; klik otvorí dokument na danej pasáži (zvýraznenie). Pri chýbajúcom
+                kontexte asistent povie, že to v dokumentoch nie je, a navrhne kontaktnú osobu.
+                Hodnotenie odpovede palcom hore/dole sa ukladá.
+          - slug: portfolio-docs-assistant-eval
+            title: 'Zmeraj kvalitu na 25 otázkach a zverejni výsledky'
+            type: project
+            difficulty: 2
+            hours: 3
+            description: |
+                Priprav 25 otázok s očakávanou odpoveďou a zdrojom + 5 otázok mimo dokumentov.
+                Zmeraj recall@5, správnosť odpovede (LLM-as-judge + ručná kontrola 10 vzoriek)
+                a správnosť citácií. Iteruj, kým nedosiahneš ≥ 85 % a 5/5 odmietnutí. Výsledky
+                zapíš do `EVAL.md`.
+          - slug: portfolio-docs-assistant-deploy
+            title: 'Nasaď asistenta s demo účtami pre 2 roly'
+            type: project
+            difficulty: 2
+            hours: 2
+            description: |
+                Nasaď na `docs-assistant-demo.ukri.sk` (Forge/Ploi, Hetzner, Cloudflare) s PostgreSQL
+                + pgvector, Horizonom a logovaním `llm_calls`. Vytvor demo účty „zamestnanec“
+                a „HR“, rate limit 30 otázok/hod. na účet a mesačný strop nákladov.
+          - slug: portfolio-docs-assistant-readme-case-study
+            title: 'Dokonči README, demo video a prípadovú štúdiu'
+            type: project
+            difficulty: 2
+            hours: 2.5
+            description: |
+                README: problém, architektúra (diagram ingestion + retrieval), výsledky evalu,
+                náklady na 1 otázku, bezpečnosť (ACL, GDPR, kde sú dáta). Nahraj 2–3 minútové
+                demo video (rovnaká otázka, 2 roly, rozdielne odpovede). Napíš 1-stranový
+                koncept prípadovej štúdie pre ukri.sk.
+      # ---------------------------------------------------------------- 8
+    - slug: business-repositioning
+      code: '8'
+      title: 'Biznis: Repozícia ukri.sk na AI automatizácie'
+      goal: 'Ukri.sk komunikuje „AI automatizácie pre firmy“, mám 2 prípadové štúdie a oslovil som 10 existujúcich klientov s konkrétnou ponukou.'
+      milestone: true
+      definition_of_done: |
+          - Nová landing page ukri.sk je nasadená s jasnou ponukou, 2 prípadovými štúdiami a CTA na konzultáciu.
+          - 2 prípadové štúdie sú publikované s konkrétnymi číslami (čas, náklady, presnosť).
+          - 10 existujúcich klientov dostalo personalizovanú správu a odpovede sú zaznamenané v tabuľke.
+          - Mám aspoň 2 dohodnuté discovery hovory alebo jasný záver, prečo nie, a ďalší krok.
+      resources: []
+      tasks:
+          - slug: business-repositioning-offer-definition
+            title: 'Definuj ponuku: 3 balíky služieb s cenou a rozsahom'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Napíš dokument `ponuka.md` s 3 balíkmi (napr. AI audit procesov – fixná cena;
+                pilotná automatizácia do 4 týždňov; mesačná prevádzka a údržba). Pre každý:
+                pre koho, čo presne dostane, čo nie je v cene, cenové rozpätie a meranie úspechu.
+                Ceny over voči svojej hodinovke a nákladom na API z projektov.
+          - slug: business-repositioning-landing-page
+            title: 'Prepíš landing page ukri.sk na AI automatizácie pre firmy'
+            type: project
+            difficulty: 2
+            hours: 4
+            description: |
+                Prepíš hlavnú stránku: H1 s konkrétnym prínosom, 3 typické problémy firiem,
+                3 balíky služieb, sekcia prípadových štúdií, postup spolupráce, FAQ (bezpečnosť
+                dát, GDPR, cena) a CTA na 30-min. konzultáciu. Doplň meta title/description
+                a nasaď. Nechaj si spätnú väzbu od 2 ľudí a zapracuj ju.
+          - slug: business-repositioning-case-studies
+            title: 'Napíš a publikuj 2 prípadové štúdie z portfóliových projektov'
+            type: project
+            difficulty: 2
+            hours: 3
+            description: |
+                Z konceptov z modulov 6 a 7 napíš 2 prípadové štúdie (každá 500–800 slov)
+                v štruktúre: situácia firmy → problém v číslach → riešenie → výsledky (čas na
+                doklad, presnosť, náklady/mesiac) → technológie. Pridaj screenshoty a odkaz na demo.
+                Publikuj na ukri.sk.
+          - slug: business-repositioning-client-list
+            title: 'Zostav zoznam 10 existujúcich klientov s hypotézou automatizácie'
+            type: practice
+            difficulty: 1
+            hours: 1.5
+            description: |
+                V tabuľke `outreach.xlsx` (Google Sheet) uveď 10 existujúcich/bývalých klientov:
+                kontaktná osoba, čo pre nich si robil, odhadovaný opakovaný manuálny proces
+                (napr. prepisovanie objednávok, odpovede na dopyty) a ktorý balík im sedí.
+                Zoraď podľa pravdepodobnosti záujmu.
+          - slug: business-repositioning-personalized-outreach
+            title: 'Pošli 10 personalizovaných správ existujúcim klientom'
+            type: practice
+            difficulty: 2
+            hours: 2
+            description: |
+                Pre každého klienta napíš vlastnú krátku správu (max. 120 slov): konkrétny proces
+                u nich, čo by sa dalo zautomatizovať, odkaz na relevantnú prípadovú štúdiu
+                a jednoduchá výzva (15-min. hovor). Žiadne hromadné šablóny. Dátum odoslania
+                zapíš do `outreach.xlsx`.
+          - slug: business-repositioning-track-responses
+            title: 'Sleduj odpovede, urob follow-up a vyhodnoť výsledok'
+            type: practice
+            difficulty: 1
+            hours: 1.5
+            description: |
+                Po 7 dňoch pošli neodpovedajúcim 1 follow-up. V `outreach.xlsx` eviduj stav
+                (bez odpovede / nezáujem / záujem / hovor dohodnutý) a poznámky. Po 3 týždňoch
+                napíš krátke vyhodnotenie: miera odpovede, počet hovorov, najčastejšie námietky
+                a čo zmeníš na ponuke alebo landing page.
