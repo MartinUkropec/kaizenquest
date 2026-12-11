@@ -17,7 +17,12 @@ import TypeBadge from '@/components/learning/TypeBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatDate, formatHours, formatMinutes } from '@/lib/format';
+import {
+    formatDate,
+    formatHours,
+    formatMinutes,
+    localToday,
+} from '@/lib/format';
 import { roadmap } from '@/routes';
 import { show as showModule } from '@/routes/modules';
 import { show as showTask } from '@/routes/tasks';
@@ -96,7 +101,7 @@ function saveProof() {
 }
 
 // --- time -----------------------------------------------------------------
-const today = new Date().toISOString().slice(0, 10);
+const today = localToday();
 const timeForm = useForm({ date: today, minutes: 60, note: '' });
 
 function logTime() {
@@ -272,7 +277,7 @@ function deleteTask() {
                 </section>
             </div>
 
-            <aside class="space-y-6">
+            <aside class="order-first space-y-6 lg:order-last">
                 <section class="space-y-3 rounded-xl border bg-card p-4">
                     <h2 class="text-sm font-semibold">Stav</h2>
                     <div class="grid grid-cols-2 gap-2">

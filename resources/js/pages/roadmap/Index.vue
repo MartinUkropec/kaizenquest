@@ -64,8 +64,8 @@ const totalPercent = Math.round(
                 modulov.
             </p>
             <div class="flex items-center gap-3">
-                <ProgressBar :percent="totalPercent" class="max-w-sm" />
-                <span class="text-sm font-medium tabular-nums"
+                <ProgressBar :percent="totalPercent" class="max-w-sm flex-1" />
+                <span class="shrink-0 text-sm font-medium tabular-nums"
                     >{{ totalPercent }} %</span
                 >
             </div>
@@ -94,7 +94,7 @@ const totalPercent = Math.round(
                 </div>
                 <div class="flex w-full items-center gap-3 sm:w-56">
                     <ProgressBar :percent="phase.progress.percent" size="sm" />
-                    <span class="text-sm tabular-nums"
+                    <span class="shrink-0 text-sm tabular-nums"
                         >{{ phase.progress.percent }} %</span
                     >
                 </div>

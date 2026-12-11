@@ -52,3 +52,11 @@ export const weekdayLabels: Record<number, string> = {
     6: 'So',
     7: 'Ne',
 };
+
+/** Today's date as Y-m-d in the browser's local time zone (not UTC). */
+export function localToday(): string {
+    const d = new Date();
+    const pad = (n: number) => n.toString().padStart(2, '0');
+
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}

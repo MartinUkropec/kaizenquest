@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Learning\ModuleController;
 use App\Http\Controllers\Learning\OnboardingController;
 use App\Http\Controllers\Learning\RoadmapController;
@@ -14,7 +15,7 @@ Route::middleware(['auth', 'verified', EnsureOnboarded::class])->group(function 
     Route::get('onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
 
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('roadmap', RoadmapController::class)->name('roadmap');
 
     Route::post('modules', [ModuleController::class, 'store'])->name('modules.store');
