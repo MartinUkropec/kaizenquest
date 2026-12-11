@@ -8,9 +8,9 @@ import { send } from '@/routes/verification';
 
 defineOptions({
     layout: {
-        title: 'Email verification',
+        title: 'Overenie e-mailu',
         description:
-            'Please verify your email address by clicking on the link we just emailed to you.',
+            'Over svoju e-mailovú adresu kliknutím na odkaz, ktorý sme ti práve poslali.',
     },
 });
 
@@ -20,14 +20,14 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Email verification" />
+    <Head title="Overenie e-mailu" />
 
     <div
         v-if="status === 'verification-link-sent'"
         class="mb-4 text-center text-sm font-medium text-green-600"
     >
-        A new verification link has been sent to the email address you provided
-        during registration.
+        Na e-mailovú adresu, ktorú si zadal pri registrácii, sme poslali nový
+        overovací odkaz.
     </div>
 
     <Form
@@ -37,11 +37,11 @@ defineProps<{
     >
         <Button :disabled="processing" variant="secondary">
             <Spinner v-if="processing" />
-            Resend verification email
+            Znova poslať overovací e-mail
         </Button>
 
         <TextLink :href="logout()" as="button" class="mx-auto block text-sm">
-            Log out
+            Odhlásiť sa
         </TextLink>
     </Form>
 </template>

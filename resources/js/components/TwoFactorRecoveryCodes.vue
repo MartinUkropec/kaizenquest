@@ -42,11 +42,11 @@ onMounted(async () => {
     <Card class="w-full">
         <CardHeader>
             <CardTitle class="flex gap-3">
-                <LockKeyhole class="size-4" />2FA recovery codes
+                <LockKeyhole class="size-4" />Záložné kódy pre 2FA
             </CardTitle>
             <CardDescription>
-                Recovery codes let you regain access if you lose your 2FA
-                device. Store them in a secure password manager.
+                Záložné kódy ti umožnia znova získať prístup, ak stratíš
+                zariadenie pre 2FA. Ulož si ich do bezpečného správcu hesiel.
             </CardDescription>
         </CardHeader>
         <CardContent>
@@ -58,8 +58,11 @@ onMounted(async () => {
                         :is="isRecoveryCodesVisible ? EyeOff : Eye"
                         class="size-4"
                     />
-                    {{ isRecoveryCodesVisible ? 'Hide' : 'View' }} recovery
-                    codes
+                    {{
+                        isRecoveryCodesVisible
+                            ? 'Skryť záložné kódy'
+                            : 'Zobraziť záložné kódy'
+                    }}
                 </Button>
 
                 <Form
@@ -75,7 +78,7 @@ onMounted(async () => {
                         type="submit"
                         :disabled="processing"
                     >
-                        <RefreshCw /> Regenerate codes
+                        <RefreshCw /> Vygenerovať nové kódy
                     </Button>
                 </Form>
             </div>
@@ -111,10 +114,10 @@ onMounted(async () => {
                         </div>
                     </div>
                     <p class="text-xs text-muted-foreground select-none">
-                        Each recovery code can be used once to access your
-                        account and will be removed after use. If you need more,
-                        click
-                        <span class="font-bold">Regenerate codes</span> above.
+                        Každý záložný kód môžeš na prístup k účtu použiť iba
+                        raz, potom sa odstráni. Ak potrebuješ ďalšie, klikni
+                        vyššie na
+                        <span class="font-bold">Vygenerovať nové kódy</span>.
                     </p>
                 </div>
             </div>

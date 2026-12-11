@@ -1,0 +1,69 @@
+# Production-style stack: one image, three roles, MySQL 8.
+#   cp .env.docker.example .env.docker   # fill APP_KEY, passwords, ANTHROPIC_API_KEY
+#   docker compose up -d --build
+name: kaizenquest
+
+x-app: &app
+    build: .
+    image: kaizenquest:latest
+    env_file: .env.docker
+    restart: unless-stopped
+    depends_on:
+        mysql:
+            condition: service_healthy
+    volumes:
+        - storage:/var/www/html/storage/app
+
+services:
+    app:
+        <<: *app
+        command: ['web']
+        ports:
+            - '${APP_PORT:-8080}:8080'
+
+    queue:
+        <<: *app
+        command: ['queue']
+        environment:
+            RUN_MIGRATIONS: 'false'
+        healthcheck:
+            disable: true
+
+    scheduler:
+        <<: *app
+        command: ['scheduler']
+        environment:
+            RUN_MIGRATIONS: 'false'
+        healthcheck:
+            disable: true
+
+    mysql:
+        image: mysql:8.4
+        env_file: .env.docker
+        restart: unless-stopped
+        command:
+            [
+                '--character-set-server=utf8mb4',
+                '--collation-server=utf8mb4_unicode_ci',
+            ]
+        volumes:
+            - mysql:/var/lib/mysql
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'mysqladmin',
+                    'ping',
+                    '-h',
+                    '127.0.0.1',
+                    '-u',
+                    'root',
+                    '-p$$MYSQL_ROOT_PASSWORD',
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+volumes:
+    mysql:
+    storage:

@@ -97,8 +97,12 @@ const starters = [
         >
             <div class="flex items-center gap-2">
                 <Bot class="size-4 text-primary" />
-                <h2 class="text-sm font-semibold">AI tútor</h2>
-                <span class="hidden text-xs text-muted-foreground sm:inline">
+                <h2 class="text-sm font-semibold whitespace-nowrap">
+                    AI tútor
+                </h2>
+                <span
+                    class="hidden truncate text-xs text-muted-foreground 2xl:inline"
+                >
                     pozná tento modul a tvoje poznámky · navádza otázkami
                 </span>
             </div>

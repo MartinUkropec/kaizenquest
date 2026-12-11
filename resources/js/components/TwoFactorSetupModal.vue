@@ -46,26 +46,26 @@ const pinInputContainerRef = useTemplateRef('pinInputContainerRef');
 const modalConfig = computed<TwoFactorConfigContent>(() => {
     if (props.twoFactorEnabled) {
         return {
-            title: 'Two-factor authentication enabled',
+            title: 'Dvojfaktorové overenie je zapnuté',
             description:
-                'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
-            buttonText: 'Close',
+                'Dvojfaktorové overenie je teraz zapnuté. Naskenuj QR kód alebo zadaj kľúč do svojej overovacej aplikácie.',
+            buttonText: 'Zavrieť',
         };
     }
 
     if (showVerificationStep.value) {
         return {
-            title: 'Verify authentication code',
-            description: 'Enter the 6-digit code from your authenticator app',
-            buttonText: 'Continue',
+            title: 'Over overovací kód',
+            description: 'Zadaj 6-miestny kód zo svojej overovacej aplikácie',
+            buttonText: 'Pokračovať',
         };
     }
 
     return {
-        title: 'Enable two-factor authentication',
+        title: 'Zapnutie dvojfaktorového overenia',
         description:
-            'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
-        buttonText: 'Continue',
+            'Na dokončenie zapnutia dvojfaktorového overenia naskenuj QR kód alebo zadaj kľúč do svojej overovacej aplikácie',
+        buttonText: 'Pokračovať',
     };
 });
 
@@ -197,7 +197,7 @@ watch(
                                 class="absolute inset-0 top-1/2 h-px w-full bg-border"
                             />
                             <span class="relative bg-card px-2 py-1"
-                                >or, enter the code manually</span
+                                >alebo zadaj kód ručne</span
                             >
                         </div>
 
@@ -279,14 +279,14 @@ watch(
                                     @click="showVerificationStep = false"
                                     :disabled="processing"
                                 >
-                                    Back
+                                    Späť
                                 </Button>
                                 <Button
                                     type="submit"
                                     class="w-auto flex-1"
                                     :disabled="processing || code.length < 6"
                                 >
-                                    Confirm
+                                    Potvrdiť
                                 </Button>
                             </div>
                         </div>

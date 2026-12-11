@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/vue-starter-kit",
+    "name": "kaizenquest/kaizenquest",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Personal learning tracker for a career switch to AI Integration Engineering: curriculum, progress, gamification and Claude-powered tutoring.",
     "keywords": [
         "laravel",
         "framework"
@@ -70,7 +70,7 @@
             "@test"
         ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=1G"
         ],
         "test": [
             "@php artisan config:clear --ansi",

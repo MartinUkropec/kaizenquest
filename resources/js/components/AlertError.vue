@@ -9,7 +9,7 @@ type Props = {
 };
 
 const props = withDefaults(defineProps<Props>(), {
-    title: 'Something went wrong.',
+    title: 'Niečo sa pokazilo.',
 });
 
 const uniqueErrors = computed(() => Array.from(new Set(props.errors)));

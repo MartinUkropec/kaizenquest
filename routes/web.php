@@ -15,7 +15,8 @@ use App\Http\Controllers\Learning\TimeEntryController;
 use App\Http\Middleware\EnsureOnboarded;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+// Single-user app: no marketing page, `/` goes straight to the dashboard (or login).
+Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified', EnsureOnboarded::class])->group(function () {
     Route::get('onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
