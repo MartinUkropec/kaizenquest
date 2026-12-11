@@ -3,6 +3,7 @@
 namespace App\Actions\Tasks;
 
 use App\Enums\TaskStatus;
+use App\Events\TimeLogged;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,8 @@ final class Timer
             'ended_at' => $endedAt,
             'minutes' => max(1, (int) round($entry->started_at->diffInSeconds($endedAt) / 60)),
         ]);
+
+        TimeLogged::dispatch($entry);
 
         return $entry;
     }

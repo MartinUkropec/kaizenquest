@@ -88,3 +88,15 @@ export type RunningTimer = {
     task_title: string;
     started_at: string;
 };
+
+export type LevelData = {
+    number: number;
+    title: string;
+    xp: number;
+    min_xp: number;
+    next_min_xp: number | null;
+    next_title: string | null;
+    progress: number;
+};
+
+export type Celebration = { title: string; description: string };

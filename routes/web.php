@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Learning\AchievementController;
 use App\Http\Controllers\Learning\ModuleController;
 use App\Http\Controllers\Learning\OnboardingController;
+use App\Http\Controllers\Learning\RetrospectiveController;
 use App\Http\Controllers\Learning\RoadmapController;
 use App\Http\Controllers\Learning\TaskController;
 use App\Http\Controllers\Learning\TimeEntryController;
@@ -35,6 +37,12 @@ Route::middleware(['auth', 'verified', EnsureOnboarded::class])->group(function 
     Route::delete('time-entries/{timeEntry}', [TimeEntryController::class, 'destroy'])->name('time-entries.destroy');
     Route::post('tasks/{task}/timer', [TimeEntryController::class, 'start'])->name('timer.start');
     Route::delete('timer', [TimeEntryController::class, 'stop'])->name('timer.stop');
+
+    Route::get('retrospectives', [RetrospectiveController::class, 'index'])->name('retrospectives.index');
+    Route::put('retrospectives/current', [RetrospectiveController::class, 'store'])->name('retrospectives.store');
+
+    Route::get('achievements', [AchievementController::class, 'index'])->name('achievements.index');
+    Route::post('achievements/{badge}/claim', [AchievementController::class, 'claim'])->name('achievements.claim');
 });
 
 require __DIR__.'/settings.php';

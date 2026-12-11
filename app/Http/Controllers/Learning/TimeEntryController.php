@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Learning;
 use App\Actions\Tasks\ChangeTaskStatus;
 use App\Actions\Tasks\Timer;
 use App\Enums\TaskStatus;
+use App\Events\TimeLogged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tasks\StoreTimeEntryRequest;
 use App\Models\Task;
@@ -21,7 +22,7 @@ class TimeEntryController extends Controller
         // Manual entries are anchored at 09:00 so they land on the chosen calendar day.
         $startedAt = Date::parse($request->string('date')->toString())->setTime(9, 0);
 
-        $task->timeEntries()->create([
+        $entry = $task->timeEntries()->create([
             'started_at' => $startedAt,
             'ended_at' => $startedAt->copy()->addMinutes($minutes),
             'minutes' => $minutes,
@@ -32,6 +33,7 @@ class TimeEntryController extends Controller
             $changeStatus->handle($task, TaskStatus::InProgress);
         }
 
+        TimeLogged::dispatch($entry);
         Inertia::flash('toast', ['type' => 'success', 'message' => "Zapísaných {$minutes} min."]);
 
         return back();

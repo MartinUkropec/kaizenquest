@@ -2,11 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Gamification\AwardBadges;
 use App\Actions\Planning\RecalculateSchedule;
+use App\Domain\Gamification\XpRules;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
+use App\Models\Retrospective;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\XpEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -94,6 +98,53 @@ class DemoSeeder extends Seeder
             $task->save();
         }
 
+        $this->seedRetrospectivesAndXp($start, $today);
         $recalculate->handle($user);
+        app(AwardBadges::class)->handle();
+    }
+
+    private function seedRetrospectivesAndXp(CarbonImmutable $start, CarbonImmutable $today): void
+    {
+        $rules = new XpRules;
+
+        Task::query()->where('status', TaskStatus::Done)->each(function (Task $task) use ($rules) {
+            XpEvent::query()->create([
+                'amount' => $rules->forTask($task->type, $task->difficulty),
+                'reason' => "Úloha: {$task->title}",
+                'source_type' => $task->getMorphClass(),
+                'source_id' => $task->id,
+                'occurred_at' => $task->completed_at,
+            ]);
+        });
+
+        $notes = [
+            ['Tokeny a ceny mi konečne dávajú zmysel.', 'Dva večery vypadli kvôli klientovi.', 'Dokončiť structured outputs.'],
+            ['Tool calling fungoval na prvý pokus.', 'Streaming v Inertii ma potrápil.', 'Začať RAG, pripraviť dataset.'],
+            ['pgvector nasadený lokálne, recall@5 = 0,8.', 'Chunking som prepisoval trikrát.', 'Hybridné vyhľadávanie a evals.'],
+        ];
+
+        foreach ($notes as $i => [$well, $badly, $next]) {
+            $week = $today->startOfWeek()->subWeeks(count($notes) - $i);
+
+            if ($week->lt($start)) {
+                continue;
+            }
+
+            $retro = Retrospective::query()->create([
+                'week_start' => $week,
+                'went_well' => $well,
+                'went_badly' => $badly,
+                'next_week' => $next,
+                'energy' => 3 + ($i % 2),
+            ]);
+
+            XpEvent::query()->create([
+                'amount' => XpRules::RETROSPECTIVE,
+                'reason' => 'Týždenná retrospektíva',
+                'source_type' => $retro->getMorphClass(),
+                'source_id' => $retro->id,
+                'occurred_at' => $week->addDays(4)->setTime(18, 0),
+            ]);
+        }
     }
 }
