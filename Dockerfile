@@ -22,7 +22,8 @@ RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# `npm install` instead of `npm ci`: see the note in .github/workflows/ci.yml.
+RUN npm install --no-save --no-audit --no-fund
 COPY --from=vendor /app /app
 RUN npm run build && rm -rf node_modules
 

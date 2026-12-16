@@ -39,7 +39,9 @@ jobs:
       - name: Install dependencies
         run: |
           composer install --no-interaction --prefer-dist --no-progress
-          npm ci --no-audit --no-fund
+          # Not `npm ci`: the lock file is written on macOS, where npm skips the optional
+          # @laravel/multiplex -> react branch that Linux installs. Versions still come from the lock.
+          npm install --no-save --no-audit --no-fund
 
       - name: Prepare application
         run: |
