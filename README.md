@@ -85,7 +85,7 @@ Laravel 13 · PHP 8.4 · Inertia v3 + Vue 3 (Composition API, TypeScript) · Tai
 
 ## Running locally (Laravel Herd)
 
-Requirements: PHP 8.4, Composer, Node 22+, and SQLite or MySQL.
+Requirements: PHP 8.4, Composer, Node 24 (npm 11, matches the lock file), and SQLite or MySQL.
 
 ```bash
 git clone <repo-url> kaizenquest && cd kaizenquest

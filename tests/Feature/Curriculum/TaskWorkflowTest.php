@@ -67,7 +67,7 @@ it('logs time manually and starts the task', function () {
     $this->post(route('time-entries.store', $task), ['date' => now()->toDateString(), 'minutes' => 45])
         ->assertSessionHasNoErrors();
 
-    expect($task->timeEntries()->sum('minutes'))->toBe(45)
+    expect((int) $task->timeEntries()->sum('minutes'))->toBe(45)
         ->and($task->fresh()->status)->toBe(TaskStatus::InProgress);
 });
 
@@ -91,8 +91,8 @@ it('runs a single start/stop timer at a time', function () {
     $this->delete(route('timer.stop'));
 
     expect(TimeEntry::query()->running()->count())->toBe(0)
-        ->and($a->timeEntries()->sum('minutes'))->toBe(25)
-        ->and($b->timeEntries()->sum('minutes'))->toBe(10);
+        ->and((int) $a->timeEntries()->sum('minutes'))->toBe(25)
+        ->and((int) $b->timeEntries()->sum('minutes'))->toBe(10);
 });
 
 it('shares the running timer with every page', function () {

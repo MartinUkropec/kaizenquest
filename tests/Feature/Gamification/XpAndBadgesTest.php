@@ -20,7 +20,7 @@ it('awards XP and the first badge when a task is completed', function () {
             ['title' => 'Odznak: Prvý krok', 'description' => 'Dokončená prvá úloha.'],
         ]);
 
-    expect(XpEvent::sum('amount'))->toBe(60)
+    expect((int) XpEvent::sum('amount'))->toBe(60)
         ->and(EarnedBadge::where('badge_key', 'first-step')->exists())->toBeTrue();
 });
 

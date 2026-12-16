@@ -84,7 +84,8 @@ class Task extends Model
      */
     public function loggedHours(): float
     {
-        $minutes = $this->logged_minutes ?? (int) $this->timeEntries()->sum('minutes');
+        // MySQL returns SUM() as a decimal string, SQLite as an int.
+        $minutes = (int) ($this->logged_minutes ?? $this->timeEntries()->sum('minutes'));
 
         return round($minutes / 60, 2);
     }
