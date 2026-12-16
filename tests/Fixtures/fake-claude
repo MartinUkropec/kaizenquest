@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Stand-in for the Claude Code CLI in tests: records what it was called with and prints
+# canned `claude -p` output. Mode is chosen with FAKE_CLAUDE_MODE.
+input=$(cat)
+{
+    printf '%s\n' "$@"
+    echo "---STDIN---"
+    echo "$input"
+    echo "---KEY:${ANTHROPIC_API_KEY:-unset}"
+} > "${FAKE_CLAUDE_LOG:-/dev/null}"
+
+case "${FAKE_CLAUDE_MODE:-ok}" in
+    auth)
+        echo '{"type":"result","is_error":true,"result":"Failed to authenticate: OAuth session expired and could not be refreshed"}'
+        ;;
+    schema)
+        echo '{"type":"result","is_error":false,"result":"","structured_output":{"answer":"Bratislava"},"usage":{"input_tokens":5,"output_tokens":3},"modelUsage":{"claude-opus-5-5":{}}}'
+        ;;
+    crash)
+        echo "boom" >&2
+        exit 1
+        ;;
+    *)
+        if [[ " $* " == *" stream-json "* ]]; then
+            echo '{"type":"system","subtype":"init"}'
+            echo '{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Ahoj "}}}'
+            echo '{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"svet"}}}'
+            echo '{"type":"result","is_error":false,"result":"Ahoj svet","usage":{"input_tokens":10,"output_tokens":2},"modelUsage":{"claude-opus-5-5":{}}}'
+        else
+            echo '{"type":"result","is_error":false,"result":"Bratislava","stop_reason":"end_turn","usage":{"input_tokens":12,"output_tokens":3,"cache_read_input_tokens":4},"modelUsage":{"claude-opus-5-5":{}}}'
+        fi
+        ;;
+esac

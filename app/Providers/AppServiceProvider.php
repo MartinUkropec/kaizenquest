@@ -6,6 +6,7 @@ use Anthropic\Client;
 use App\Domain\Llm\CostCalculator;
 use App\Domain\Llm\LlmClient;
 use App\Services\Llm\AnthropicLlmClient;
+use App\Services\Llm\ClaudeCodeLlmClient;
 use App\Services\Llm\LlmGateway;
 use App\Support\Celebrations;
 use Carbon\CarbonImmutable;
@@ -23,10 +24,16 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Celebrations::class);
 
-        // null lets the SDK fall back to other configured credentials (e.g. `ant auth login`).
-        $this->app->bind(LlmClient::class, fn () => new AnthropicLlmClient(
-            fn () => new Client(apiKey: config('services.anthropic.key') ?: null),
-        ));
+        $this->app->bind(LlmClient::class, fn () => config('llm.driver') === 'claude_code'
+            ? new ClaudeCodeLlmClient(
+                binary: (string) config('llm.claude_code.binary'),
+                workingDirectory: storage_path('app/claude-code'),
+                timeoutSeconds: (int) config('llm.claude_code.timeout'),
+            )
+            // null lets the SDK fall back to other configured credentials (e.g. `ant auth login`).
+            : new AnthropicLlmClient(
+                fn () => new Client(apiKey: config('services.anthropic.key') ?: null),
+            ));
 
         $this->app->singleton(CostCalculator::class, fn () => new CostCalculator(config('llm.pricing')));
 
@@ -36,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
             model: (string) config('llm.model'),
             fallbackModel: (string) config('llm.fallback_model'),
             monthlyBudget: (float) config('llm.monthly_budget_usd'),
+            metered: config('llm.driver') !== 'claude_code',
         ));
     }
 

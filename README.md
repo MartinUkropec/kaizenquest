@@ -69,6 +69,7 @@ Design decisions worth calling out:
 - **The domain layer is plain PHP.** Scheduling, progress, streaks, XP rules, levels and spaced repetition take values in and return values out; no Eloquent, no clock. That is what makes them cheap to unit-test (`tests/Unit/Domain`).
 - **Single-user by design.** Curriculum, XP and badges are global tables; the user row holds capacity settings. Registration closes after the first account exists. This removes a whole class of tenancy code that would add nothing here.
 - **XP is a ledger, not a counter.** Each award references its source; the net per source makes re-completion idempotent and keeps history auditable.
+- **Two interchangeable LLM backends behind one interface.** `AnthropicLlmClient` (API, per-token billing) or `ClaudeCodeLlmClient`, which drives the local Claude Code CLI in headless mode so a personal install runs on a Claude subscription. The CLI is locked down because user notes reach the prompt: no tools, no MCP servers, no slash commands, no saved sessions, an empty working directory, and `ANTHROPIC_API_KEY` stripped from its environment so it can never fall back to paid API billing. Tests run it against a fake `claude` script (`tests/Fixtures/fake-claude`).
 - **One gateway for every LLM call** (`app/Services/Llm/LlmGateway.php`):
     - monthly USD budget checked before each call;
     - on a refusal or a 5xx/overload the request is retried once on a fallback model, and each attempt is logged separately;
@@ -98,7 +99,10 @@ Optional: load ~10 weeks of realistic demo history (time entries, XP, retros, a 
 php artisan db:seed --class=DemoSeeder
 ```
 
-AI features need Claude API credentials. Either sign in with the Anthropic CLI, or put an API key in `.env`:
+AI features can run in one of two modes, set with `LLM_DRIVER` in `.env`:
+
+- **`claude_code`**: uses the Claude Code CLI installed on this machine (`claude -p`, headless). Calls are covered by your Claude subscription, so there is no per-token bill and the USD budget does not apply. Local only: it needs the CLI installed and logged in, so it does not work in Docker. Point `CLAUDE_CODE_BINARY` at the absolute path of `claude` (`which claude`), because PHP-FPM under Herd does not see your shell `PATH`.
+- **`anthropic`** (default): the Claude API through the official PHP SDK, billed per token, with the monthly budget guard. Sign in with the Anthropic CLI or set an API key:
 
 ```bash
 ant auth login        # or set ANTHROPIC_API_KEY=... in .env
@@ -116,7 +120,7 @@ php artisan queue:work
 
 With Herd the app is served at `http://kaizenquest.test`. Without Herd, `php artisan serve` works too.
 
-Budget and models are configured in `.env` (`LLM_MODEL`, `LLM_FALLBACK_MODEL`, `LLM_MONTHLY_BUDGET`, default 10 USD).
+Models and budget are configured in `.env` (`LLM_DRIVER`, `LLM_MODEL`, `LLM_FALLBACK_MODEL`, `LLM_MONTHLY_BUDGET`, default 10 USD, API mode only).
 
 ## Running with Docker
 

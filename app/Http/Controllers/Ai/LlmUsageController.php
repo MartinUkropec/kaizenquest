@@ -63,7 +63,9 @@ class LlmUsageController extends Controller
                 'error' => $c->error,
                 'created_at' => $c->created_at?->toIso8601String(),
             ]),
-            'configured' => filled(config('services.anthropic.key')),
+            'driver' => config('llm.driver'),
+            'metered' => $gateway->isMetered(),
+            'configured' => ! $gateway->isMetered() || filled(config('services.anthropic.key')),
         ]);
     }
 }

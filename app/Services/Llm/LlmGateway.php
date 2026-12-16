@@ -25,7 +25,14 @@ final class LlmGateway
         private readonly string $model,
         private readonly string $fallbackModel,
         private readonly float $monthlyBudget,
+        // false when calls are covered by a subscription (Claude Code): no USD budget, cost 0.
+        private readonly bool $metered = true,
     ) {}
+
+    public function isMetered(): bool
+    {
+        return $this->metered;
+    }
 
     public function complete(LlmRequest $request): LlmResponse
     {
@@ -38,6 +45,10 @@ final class LlmGateway
                 $response = $this->client->complete($request, $model);
             } catch (Throwable $e) {
                 $this->logFailure($request, $model, $started, $e);
+
+                if ($e instanceof LlmException) {
+                    throw $e; // already a user-facing message (e.g. CLI not logged in)
+                }
 
                 if ($attempt === 0 && $this->isRetryable($e)) {
                     continue;
@@ -74,6 +85,10 @@ final class LlmGateway
         } catch (Throwable $e) {
             $this->logFailure($request, $this->model, $started, $e);
 
+            if ($e instanceof LlmException) {
+                throw $e;
+            }
+
             throw new LlmException('AI je momentálne nedostupná. Skús to o chvíľu.', previous: $e);
         }
 
@@ -94,6 +109,10 @@ final class LlmGateway
 
     private function guardBudget(): void
     {
+        if (! $this->metered) {
+            return;
+        }
+
         $spent = $this->spentThisMonth();
 
         if ($spent >= $this->monthlyBudget) {
@@ -128,7 +147,7 @@ final class LlmGateway
             'output_tokens' => $response->outputTokens,
             'cache_read_tokens' => $response->cacheReadTokens,
             'cache_write_tokens' => $response->cacheWriteTokens,
-            'cost_usd' => $this->costs->cost($response),
+            'cost_usd' => $this->metered ? $this->costs->cost($response) : 0,
             'latency_ms' => $this->elapsedMs($started),
         ]);
     }

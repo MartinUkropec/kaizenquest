@@ -37,6 +37,8 @@ const props = defineProps<{
     daily: { date: string; cost_usd: number }[];
     recent: Call[];
     configured: boolean;
+    driver: 'anthropic' | 'claude_code';
+    metered: boolean;
 }>();
 
 defineOptions({
@@ -102,7 +104,19 @@ const hoveredDay = computed(() =>
         </p>
 
         <section class="grid gap-3 sm:grid-cols-3">
-            <div class="rounded-xl border bg-card p-4 sm:col-span-2">
+            <div
+                v-if="!metered"
+                class="rounded-xl border bg-card p-4 sm:col-span-2"
+            >
+                <p class="text-xs text-muted-foreground">Režim</p>
+                <p class="mt-1 text-2xl font-semibold">Claude Code</p>
+                <p class="mt-2 text-xs text-muted-foreground">
+                    Volania idú cez lokálne Claude Code CLI v rámci tvojho
+                    predplatného, za tokeny sa neplatí a mesačný rozpočet sa
+                    neuplatňuje. Tokeny sa stále logujú.
+                </p>
+            </div>
+            <div v-else class="rounded-xl border bg-card p-4 sm:col-span-2">
                 <p class="text-xs text-muted-foreground">Tento mesiac</p>
                 <p class="mt-1 text-2xl font-semibold tabular-nums">
                     {{ usd(spent) }}

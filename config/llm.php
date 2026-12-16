@@ -2,6 +2,20 @@
 
 return [
     /*
+    | Where AI calls go:
+    | - "anthropic":   Claude API via the official PHP SDK, billed per token (works anywhere, incl. Docker).
+    | - "claude_code": the locally installed Claude Code CLI in headless mode, covered by your Claude
+    |                  subscription. Local machine only; the monthly USD budget does not apply.
+    */
+    'driver' => env('LLM_DRIVER', 'anthropic'),
+
+    'claude_code' => [
+        // Absolute path recommended: PHP-FPM (Herd) does not see your shell PATH.
+        'binary' => env('CLAUDE_CODE_BINARY', 'claude'),
+        'timeout' => (int) env('CLAUDE_CODE_TIMEOUT', 300),
+    ],
+
+    /*
     | Primary model for all AI features and the model used when the primary one refuses
     | a request (stop_reason = "refusal") or is overloaded. The fallback is application-side
     | so every attempt is logged separately in llm_calls.
